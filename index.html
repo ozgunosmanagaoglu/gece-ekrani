@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gece">
+<meta name="theme-color" content="#000000">
+<title>Gece Ekranı</title>
+<style>
+  /* iOS 13.6 Safari uyumlu: flex gap, inset, aspect-ratio kullanılmadı */
+  :root { --sun: 0; --glow: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; background: #000; overflow: hidden; }
+  body {
+    font-family: -apple-system, "SF Pro Display", "Helvetica Neue", "Segoe UI", sans-serif;
+    color: #fff; -webkit-user-select: none; user-select: none; touch-action: manipulation;
+    -webkit-font-smoothing: antialiased;
+  }
+  .layer { position: fixed; top: 0; left: 0; right: 0; bottom: 0; }
+  .hidden { display: none !important; }
+
+  /* ---------- Arka plan: buzlu cam için renkli küreler ---------- */
+  #bg { opacity: 0; -webkit-transition: opacity 2s; transition: opacity 2s; overflow: hidden; }
+  .orb { position: absolute; border-radius: 50%; -webkit-filter: blur(40px); filter: blur(40px); opacity: .85;
+         -webkit-animation: drift 26s ease-in-out infinite alternate; animation: drift 26s ease-in-out infinite alternate; }
+  .o1 { width: 60vmax; height: 60vmax; left: -20vmax; top: -15vmax; background: radial-gradient(circle, #6d3bff 0%, rgba(109,59,255,0) 70%); }
+  .o2 { width: 55vmax; height: 55vmax; right: -20vmax; bottom: -15vmax; background: radial-gradient(circle, #00d4ff 0%, rgba(0,212,255,0) 70%); -webkit-animation-duration: 32s; animation-duration: 32s; }
+  .o3 { width: 40vmax; height: 40vmax; left: 30%; top: 40%; background: radial-gradient(circle, #ff3d9a 0%, rgba(255,61,154,0) 70%); -webkit-animation-duration: 38s; animation-duration: 38s; opacity: .5; }
+  @-webkit-keyframes drift { from { -webkit-transform: translate(0,0) scale(1); } to { -webkit-transform: translate(6vmax,4vmax) scale(1.15); } }
+  @keyframes drift { from { transform: translate(0,0) scale(1); } to { transform: translate(6vmax,4vmax) scale(1.15); } }
+  .grid { position: absolute; top: 0; left: 0; right: 0; bottom: 0; opacity: .07;
+          background-image: linear-gradient(rgba(255,255,255,.6) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.6) 1px, transparent 1px);
+          background-size: 34px 34px; }
+
+  /* ---------- Gün doğumu katmanı ---------- */
+  #sun { opacity: var(--sun); pointer-events: none;
+         background: radial-gradient(120% 90% at 50% 115%, #ffd27a 0%, #ff8a3d 28%, #c2304a 55%, #3a0b2e 80%, #000 100%); }
+
+  /* ---------- Cam kart ---------- */
+  .glass {
+    background: rgba(255,255,255,.08);
+    -webkit-backdrop-filter: blur(22px) saturate(170%); backdrop-filter: blur(22px) saturate(170%);
+    border: 1px solid rgba(255,255,255,.16); border-radius: 22px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.18);
+  }
+  .btn { display: inline-block; padding: 14px 22px; margin: 6px; font-size: 17px; font-weight: 500; letter-spacing: .5px;
+         color: #fff; border-radius: 16px; cursor: pointer; text-align: center; }
+  .btn:active { background: rgba(255,255,255,.2); }
+  .mono { font-variant-numeric: tabular-nums; -webkit-font-feature-settings: "tnum"; font-feature-settings: "tnum"; }
+  .label { font-size: 12px; letter-spacing: 3px; text-transform: uppercase; opacity: .55; }
+
+  /* ---------- Başlangıç ---------- */
+  #start { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+           -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; text-align: center; padding: 30px; }
+  #start .card { padding: 30px 26px; max-width: 360px; }
+  #start h1 { font-weight: 200; font-size: 34px; letter-spacing: 6px; margin-bottom: 10px; }
+  #start p { opacity: .7; font-size: 14px; line-height: 1.4; margin-bottom: 12px; }
+  .field { display: block; width: 100%; margin: 0 0 8px; padding: 10px 14px; font-size: 16px; color: #fff; font-family: inherit;
+           background: rgba(255,255,255,.07); border: 1px solid rgba(255,255,255,.16); border-radius: 12px; -webkit-appearance: none; outline: none; }
+  .field::placeholder { color: rgba(255,255,255,.4); }
+  @media (orientation: landscape) { #start h1 { font-size: 26px; margin-bottom: 4px; } #start .card { padding: 18px 22px; max-width: 420px; } }
+
+  /* ---------- Gece modu ---------- */
+  #night { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+           -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; }
+  #clockWrap { -webkit-transition: -webkit-transform 3s; transition: transform 3s; text-align: center; }
+  #clock { font-weight: 100; font-size: 30vmin; line-height: 1; color: #ff2a10; opacity: .32; letter-spacing: -1px;
+           -webkit-transition: opacity 1.2s, color 2s; transition: opacity 1.2s, color 2s; }
+  #nextAlarm { margin-top: 2vmin; font-size: 4vmin; color: #ff2a10; opacity: .22; letter-spacing: 2px; -webkit-transition: opacity 1.2s; transition: opacity 1.2s; }
+  #nightUi { position: fixed; left: 0; right: 0; bottom: 6vmin; text-align: center; opacity: 0; pointer-events: none;
+             -webkit-transition: opacity .8s; transition: opacity .8s; }
+  body.awake #clock { opacity: .75; }
+  body.awake #nextAlarm { opacity: .6; }
+  body.awake #nightUi { opacity: 1; pointer-events: auto; }
+  body.awake #bg { opacity: .35; }
+  body.sunrise #clock { color: #ffd9b0; opacity: .85; }
+  body.sunrise #nextAlarm { color: #ffd9b0; opacity: .6; }
+
+  /* ---------- Alarm çalıyor ---------- */
+  #ring { display: -webkit-flex; display: flex; -webkit-flex-direction: column; flex-direction: column;
+          -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; text-align: center; padding: 20px; }
+  #ringTime { font-size: 26vmin; font-weight: 100; line-height: 1; text-shadow: 0 0 40px rgba(255,200,140,.6); }
+  #ringMsg { font-size: 18px; letter-spacing: 4px; margin: 10px 0 28px; opacity: .85; }
+  #holdBtn { position: relative; width: 150px; height: 150px; border-radius: 50%; margin: 10px auto;
+             display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+             font-size: 15px; letter-spacing: 2px; }
+  #holdBtn svg { position: absolute; top: -6px; left: -6px; width: 162px; height: 162px; -webkit-transform: rotate(-90deg); transform: rotate(-90deg); }
+  #holdArc { stroke-dasharray: 490; stroke-dashoffset: 490; }
+  #snoozeBtn { margin-top: 22px; }
+
+  /* ---------- Sabah ekranı ---------- */
+  #morning { overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 34px 18px 30px; padding-top: calc(34px + env(safe-area-inset-top)); }
+  #morning .wrap { max-width: 640px; margin: 0 auto; }
+  #greet { font-size: 34px; font-weight: 200; letter-spacing: 1px; }
+  #greet b { font-weight: 600; background: -webkit-linear-gradient(0deg, #9fe8ff, #c9a8ff); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  #date { opacity: .6; margin: 4px 0 18px; font-size: 15px; letter-spacing: 1px; }
+  .now { padding: 20px; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .now .ico { width: 84px; height: 84px; margin-right: 16px; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .now .t { font-size: 60px; font-weight: 200; line-height: 1; }
+  .now .d { font-size: 16px; opacity: .8; margin-top: 4px; }
+  .now .s { font-size: 13px; opacity: .55; margin-top: 4px; }
+  .row { display: -webkit-flex; display: flex; margin: 12px -6px 0; }
+  .stat { -webkit-flex: 1; flex: 1; margin: 0 6px; padding: 14px 10px; text-align: center; }
+  .stat .label { letter-spacing: 1.5px; font-size: 11px; white-space: nowrap; }
+  .stat .v { font-size: 22px; font-weight: 300; margin-top: 4px; }
+  #advice { margin-top: 12px; padding: 16px 18px; font-size: 16px; line-height: 1.45; }
+  #hourly { margin-top: 12px; padding: 14px 8px; display: -webkit-flex; display: flex; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .h { -webkit-flex: 0 0 62px; flex: 0 0 62px; text-align: center; font-size: 13px; }
+  .h svg { width: 30px; height: 30px; margin: 6px 0; }
+  .h .ht { font-size: 16px; }
+  .h .hr { font-size: 11px; color: #7fd8ff; margin-top: 2px; }
+  #okBtn { display: block; margin: 18px auto 0; width: 200px; }
+
+  /* ---------- Ayar paneli ---------- */
+  #panel { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
+           background: rgba(0,0,0,.55); padding: 16px; }
+  #panel .card { width: 100%; max-width: 380px; padding: 22px 20px; max-height: 96%; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  #panel h2 { font-weight: 300; font-size: 22px; letter-spacing: 2px; margin-bottom: 14px; }
+  #alarmTime { width: 100%; font-size: 46px; font-weight: 200; color: #fff; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.15);
+               border-radius: 16px; padding: 8px 14px; text-align: center; -webkit-appearance: none; font-family: inherit; }
+  .opt { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center;
+         padding: 12px 2px; border-bottom: 1px solid rgba(255,255,255,.08); font-size: 16px; }
+  .opt small { display: block; opacity: .5; font-size: 12px; margin-top: 2px; }
+  .tog { width: 50px; height: 30px; border-radius: 15px; background: rgba(255,255,255,.18); position: relative; -webkit-transition: background .3s; transition: background .3s; -webkit-flex-shrink: 0; flex-shrink: 0; }
+  .tog:after { content: ""; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; -webkit-transition: left .3s; transition: left .3s; }
+  .tog.on { background: #34c7ff; }
+  .tog.on:after { left: 23px; }
+  #days { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; margin: 12px 0 4px; }
+  .day { width: 38px; height: 38px; line-height: 38px; text-align: center; border-radius: 50%; font-size: 12px; background: rgba(255,255,255,.07); }
+  .day.on { background: rgba(52,199,255,.85); color: #001018; font-weight: 600; }
+  .actions { text-align: center; margin-top: 14px; }
+
+  /* ---------- GÜNDÜZ MODU (7/24 panel) ---------- */
+  #dayInfo { display: none; margin-top: 3vmin; padding: 10px 20px; -webkit-align-items: center; align-items: center; font-size: 18px; }
+  #dayInfo .di { width: 40px; height: 40px; margin-right: 10px; }
+  #dayInfo .dt { font-size: 26px; font-weight: 300; margin-right: 12px; }
+  #dayInfo .dd { opacity: .75; text-align: left; line-height: 1.3; }
+  #dayInfo .dd small { display: block; opacity: .7; font-size: 13px; }
+  body.daymode #dayInfo { display: -webkit-inline-flex; display: inline-flex; }
+  body.daymode #bg { opacity: .9; }
+  body.daymode #clock { color: #fff; opacity: .92; text-shadow: 0 0 30px rgba(140,200,255,.35); }
+  body.daymode #nextAlarm { color: #fff; opacity: .5; }
+  body.daymode.awake #clock { opacity: 1; }
+  body.daymode #clockWrap { -webkit-transform: none !important; transform: none !important; }
+
+  /* ---------- YATAY EKRAN (asıl kullanım) ---------- */
+  @media (orientation: landscape) {
+    #clock { font-size: 27vw; letter-spacing: -2px; }
+    #nextAlarm { font-size: 3vw; margin-top: 0; }
+    body.daymode #clock { font-size: 22vw; }
+    #dayInfo { margin-top: 2vh; }
+    #nightUi { bottom: 4vh; }
+    #ring { -webkit-flex-direction: row; flex-direction: row; }
+    #ring .ringLeft { -webkit-flex: 1; flex: 1; }
+    #ring .ringRight { -webkit-flex: 0 0 220px; flex: 0 0 220px; }
+    #ringTime { font-size: 20vw; }
+    #ringMsg { margin-bottom: 0; }
+    #snoozeBtn { margin-top: 14px; }
+    #morning { padding: 16px 20px; padding-left: calc(20px + env(safe-area-inset-left)); padding-right: calc(20px + env(safe-area-inset-right)); }
+    #morning .wrap { max-width: none; display: -webkit-flex; display: flex; }
+    #morning .colL { -webkit-flex: 0 0 46%; flex: 0 0 46%; margin-right: 14px; }
+    #morning .colR { -webkit-flex: 1; flex: 1; min-width: 0; }
+    #greet { font-size: 28px; }
+    #date { margin-bottom: 10px; }
+    .now { padding: 14px; }
+    .now .ico { width: 64px; height: 64px; }
+    .now .t { font-size: 48px; }
+    .stat { padding: 10px 6px; }
+    #advice { margin-top: 0; padding: 12px 14px; font-size: 15px; }
+    #hourly { padding: 10px 6px; }
+    #okBtn { margin-top: 10px; width: 100%; }
+    #panel .card { max-width: 600px; padding: 16px 18px; }
+    #panel .pwrap { display: -webkit-flex; display: flex; }
+    #panel .pl { -webkit-flex: 0 0 46%; flex: 0 0 46%; margin-right: 16px; }
+    #panel .pr { -webkit-flex: 1; flex: 1; }
+    #panel h2 { margin-bottom: 8px; }
+    .actions { margin-top: 6px; white-space: nowrap; }
+    .actions .btn { padding: 10px 14px; margin: 3px; font-size: 15px; }
+    #panel .opt { padding: 8px 2px; font-size: 15px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="bg" class="layer"><div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="grid"></div></div>
+<div id="sun" class="layer"></div>
+
+<!-- Başlangıç: iOS sesi açmak için bir dokunuş istiyor -->
+<div id="start" class="layer">
+  <div class="card glass">
+    <h1>GECE</h1>
+    <p>Alarmın çalabilmesi için açılışta bir kere dokunman gerekiyor.</p>
+    <input class="field" id="fName" placeholder="Adın" autocomplete="off">
+    <input class="field" id="fCity" placeholder="Şehir (hava durumu için)" autocomplete="off">
+    <div id="fErr" class="label" style="color:#ff8a8a;opacity:1;letter-spacing:1px;text-transform:none;min-height:14px"></div>
+    <div class="btn glass" id="startBtn">Başla</div>
+  </div>
+</div>
+
+<!-- Gece modu -->
+<div id="night" class="layer hidden">
+  <div id="clockWrap">
+    <div id="clock" class="mono">--:--</div>
+    <div id="nextAlarm" class="mono"></div>
+    <div id="dayInfo" class="glass"><div class="di" id="dIco"></div><div class="dt mono" id="dT">--°</div><div class="dd"><span id="dD">…</span><small id="dS"></small></div></div>
+  </div>
+  <div id="nightUi">
+    <div class="btn glass" id="openPanel">Alarm</div>
+    <div class="btn glass" id="showWeather">Hava</div>
+  </div>
+</div>
+
+<!-- Alarm çalıyor -->
+<div id="ring" class="layer hidden">
+  <div class="ringLeft"><div id="ringTime" class="mono">07:00</div>
+  <div id="ringMsg">GÜNAYDIN</div></div>
+  <div class="ringRight"><div id="holdBtn" class="glass">
+    <svg viewBox="0 0 162 162"><circle cx="81" cy="81" r="78" fill="none" stroke="rgba(255,255,255,.15)" stroke-width="3"/>
+      <circle id="holdArc" cx="81" cy="81" r="78" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg>
+    <span>BASILI TUT<br>KAPAT</span>
+  </div>
+  <div class="btn glass" id="snoozeBtn">Ertele · 9 dk</div></div>
+</div>
+
+<!-- Sabah ekranı -->
+<div id="morning" class="layer hidden">
+  <div class="wrap"><div class="colL">
+    <div id="greet">Günaydın</div>
+    <div id="date"></div>
+    <div class="glass now">
+      <div class="ico" id="nowIco"></div>
+      <div>
+        <div class="t mono" id="nowT">--°</div>
+        <div class="d" id="nowD">Hava durumu yükleniyor…</div>
+        <div class="s" id="nowS"></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="glass stat"><div class="label">En düşük</div><div class="v mono" id="tMin">--</div></div>
+      <div class="glass stat"><div class="label">En yüksek</div><div class="v mono" id="tMax">--</div></div>
+      <div class="glass stat"><div class="label">Yağış</div><div class="v mono" id="rain">--</div></div>
+    </div></div><div class="colR">
+    <div class="glass" id="advice">…</div>
+    <div class="glass" id="hourly"></div>
+    <div class="btn glass" id="okBtn">Tamam</div>
+  </div></div>
+</div>
+
+<!-- Alarm ayarları -->
+<div id="panel" class="layer hidden">
+  <div class="card glass">
+    <div class="pwrap"><div class="pl"><h2>Alarm</h2>
+    <input type="time" id="alarmTime" value="07:30">
+    <div id="days"></div></div><div class="pr">
+    <div class="opt"><div>Alarm açık</div><div class="tog" id="togOn"></div></div>
+    <div class="opt"><div>Gün doğumu ışığı<small>Alarmdan 10 dk önce ekran yavaşça aydınlanır</small></div><div class="tog" id="togSun"></div></div>
+    <div class="opt"><div>Gece modu başlangıcı<small>Bu saatten alarma kadar ekran kırmızı ve kısık</small></div>
+      <input type="time" id="nightStart" value="22:00" style="font-size:18px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:4px 8px;-webkit-appearance:none;font-family:inherit"></div>
+    <div class="actions">
+      <div class="btn glass" id="testBtn">Sesi dene</div>
+      <div class="btn glass" id="saveBtn">Kaydet</div>
+    </div></div></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ================= AYARLAR =================
+  // Ad ve şehir kodda yok: ilk açılışta girilir, sadece bu telefonda saklanır.
+  var SUNRISE_MIN = 10;                          // alarmdan kaç dk önce ışık başlasın
+  var SNOOZE_MIN = 9;
+  var RAMP_SEC = 90;                             // ses kaç saniyede tam seviyeye çıksın
+  var MORNING_TIMEOUT_MIN = 45;                  // sabah ekranı kaç dk sonra gece moduna dönsün
+  var DAY_NAMES = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+  var MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
+  var LONG_DAYS = ['Pazar','Pazartesi','Salı','Çarşamba','Perşembe','Cuma','Cumartesi'];
+
+  function $(id) { return document.getElementById(id); }
+  function esc(t) { return String(t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function hhmm(d) { return pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+  function dayKey(d) { return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function tap(el, fn) {
+    var done = false;
+    el.addEventListener('touchend', function (e) { e.preventDefault(); done = true; fn(e); });
+    el.addEventListener('click', function (e) { if (done) { done = false; return; } fn(e); });
+  }
+
+  // ================= DURUM =================
+  var cfg = { time: '07:30', on: true, sun: true, days: [1, 1, 1, 1, 1, 1, 1], nightStart: '22:00', name: '', city: '', lat: null, lon: null };
+  try { var s = JSON.parse(localStorage.getItem('gece-cfg')); if (s) { for (var k in s) cfg[k] = s[k]; } } catch (e) {}
+  function saveCfg() { localStorage.setItem('gece-cfg', JSON.stringify(cfg)); }
+
+  var mode = 'start';          // start | night | ring | morning
+  var snoozeUntil = 0;
+  var lastFired = localStorage.getItem('gece-last') || '';
+  var awakeTimer = null, morningTimer = null, ringStarted = 0;
+
+  function setMode(m) {
+    mode = m;
+    ['start', 'night', 'ring', 'morning'].forEach(function (id) { $(id).classList.toggle('hidden', id !== m); });
+    document.body.classList.remove('awake');
+    if (m !== 'night') document.body.classList.remove('daymode');
+    if (m === 'night') { $('bg').style.opacity = ''; }
+    if (m === 'ring') { $('bg').style.opacity = '0'; }
+    if (m === 'morning') { $('bg').style.opacity = '1'; setSun(0); }
+    if (m === 'start') { $('bg').style.opacity = '.6'; }
+  }
+  function setSun(v) { document.documentElement.style.setProperty('--sun', v); }
+
+  // ================= SES (Web Audio, dosya yok) =================
+  var ctx = null, master = null, chimeTimer = null, silentAudio = null;
+
+  function silentWavUrl() {
+    // 1 sn sessiz WAV: iOS'ta sessiz düğmesine rağmen sesin çalması için oynatılır
+    var sr = 8000, n = sr, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+    function w(o, s) { for (var i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); }
+    w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, sr, true); v.setUint32(28, sr, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true);
+    w(36, 'data'); v.setUint32(40, n, true);
+    for (var i = 0; i < n; i++) v.setUint8(44 + i, 128);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+
+  function unlockAudio() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!ctx && AC) {
+      ctx = new AC();
+      master = ctx.createGain(); master.gain.value = 0; master.connect(ctx.destination);
+    }
+    if (ctx && ctx.state === 'suspended') ctx.resume();
+    // tetik sesi: kilidi açmak için çok kısa sessiz bir buffer
+    if (ctx) { var b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource(); src.buffer = b; src.connect(ctx.destination); src.start(0); }
+    if (!silentAudio) {
+      silentAudio = new Audio(silentWavUrl());
+      silentAudio.loop = true; silentAudio.setAttribute('playsinline', '');
+    }
+    var p = silentAudio.play(); if (p && p.catch) p.catch(function () {});
+  }
+
+  function bell(freq, when, dur, vol) {
+    var o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain();
+    o.type = 'sine'; o.frequency.value = freq;
+    o2.type = 'sine'; o2.frequency.value = freq * 2.01;   // hafif metalik parlaklık
+    var g2 = ctx.createGain(); g2.gain.value = .18;
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(master);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(vol, when + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.start(when); o2.start(when); o.stop(when + dur + .05); o2.stop(when + dur + .05);
+  }
+  var PHRASES = [[523.25, 659.25, 783.99, 987.77], [587.33, 739.99, 880.0, 1108.73], [523.25, 783.99, 659.25, 1046.5]];
+  var phraseIdx = 0;
+  function playPhrase() {
+    if (!ctx) return;
+    var t = ctx.currentTime + .05, notes = PHRASES[phraseIdx++ % PHRASES.length];
+    for (var i = 0; i < notes.length; i++) bell(notes[i], t + i * .32, 2.6, .28);
+    bell(notes[0] / 2, t, 3.2, .22);
+  }
+  function startSound(rampSec) {
+    if (!ctx) return;
+    if (ctx.state === 'suspended') ctx.resume();
+    var now = ctx.currentTime;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(0.02, now);
+    master.gain.linearRampToValueAtTime(1, now + rampSec);
+    playPhrase();
+    clearInterval(chimeTimer);
+    chimeTimer = setInterval(playPhrase, 3200);
+  }
+  function stopSound() {
+    clearInterval(chimeTimer); chimeTimer = null;
+    if (ctx) { var now = ctx.currentTime; master.gain.cancelScheduledValues(now); master.gain.setValueAtTime(master.gain.value, now); master.gain.linearRampToValueAtTime(0, now + .4); }
+  }
+
+  // ================= ALARM MANTIĞI =================
+  function nextAlarmDate(from) {
+    if (!cfg.on) return null;
+    var p = cfg.time.split(':'), h = +p[0], m = +p[1];
+    for (var i = 0; i < 8; i++) {
+      var d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, h, m, 0, 0);
+      if (d > from && cfg.days[d.getDay()]) return d;
+    }
+    return null;
+  }
+
+  // Gece mi gündüz mü? Gece: başlangıç saatinden, o günün alarmı çalana kadar.
+  function isNightTime(now) {
+    var t = hhmm(now), h = now.getHours();
+    if (t >= cfg.nightStart) return true;
+    if (h < 5) return true;
+    var alarmToday = cfg.on && cfg.days[now.getDay()];
+    if (alarmToday) return h < 12 && lastFired !== dayKey(now);
+    return h < 9;   // alarmsız günlerde sabah 9'a kadar karanlık kalsın
+  }
+  var fetching = false;
+
+  function startRing() {
+    ringStarted = Date.now();
+    lastFired = dayKey(new Date()); localStorage.setItem('gece-last', lastFired);
+    setMode('ring');
+    $('ringTime').textContent = hhmm(new Date());
+    setSun(1);
+    startSound(RAMP_SEC);
+    fetchWeather(); // sabah ekranına hazır olsun
+  }
+  function snooze() {
+    stopSound();
+    snoozeUntil = Date.now() + SNOOZE_MIN * 60000;
+    setMode('night');
+    document.body.classList.add('sunrise');
+    setSun(.55);
+  }
+  function dismiss() {
+    stopSound(); snoozeUntil = 0;
+    document.body.classList.remove('sunrise');
+    showMorning();
+  }
+  function showMorning() {
+    setMode('morning');
+    renderDate();
+    fetchWeather();
+    clearTimeout(morningTimer);
+    morningTimer = setTimeout(backToNight, MORNING_TIMEOUT_MIN * 60000);
+  }
+  function backToNight() { clearTimeout(morningTimer); setSun(0); setMode('night'); }
+
+  var drift = 0;
+  function tick() {
+    var now = new Date();
+    $('clock').textContent = hhmm(now);
+    if (mode === 'ring') {
+      $('ringTime').textContent = hhmm(now);
+      if (Date.now() - ringStarted > 30 * 60000) dismiss();   // 30 dk sonra kendiliğinden sustur
+      return;
+    }
+    if (mode === 'night') {
+      $('nextAlarm').textContent = cfg.on ? '⏰ ' + cfg.time : 'alarm kapalı';
+      var day = !isNightTime(now) && !snoozeUntil;
+      document.body.classList.toggle('daymode', day);
+      if (day && !fetching && (!weather || !weather._at || Date.now() - weather._at > 30 * 60000)) fetchWeather();
+
+      // Ertelemeden dönüş
+      if (snoozeUntil && Date.now() >= snoozeUntil) { snoozeUntil = 0; startRing(); return; }
+
+      // Alarm zamanı
+      if (cfg.on && cfg.days[now.getDay()] && hhmm(now) === cfg.time && lastFired !== dayKey(now)) { startRing(); return; }
+
+      // Gün doğumu ışığı
+      if (!snoozeUntil) {
+        var upcoming = nextAlarmDate(now);
+        var minsLeft = upcoming ? (upcoming - now) / 60000 : 999;
+        if (cfg.sun && minsLeft <= SUNRISE_MIN && lastFired !== dayKey(now)) {
+          var k = 1 - minsLeft / SUNRISE_MIN;           // 0 → 1
+          setSun((k * k * .85).toFixed(3));
+          document.body.classList.toggle('sunrise', k > .35);
+          if (k > .5 && !weather) fetchWeather();
+        } else {
+          setSun(0); document.body.classList.remove('sunrise');
+        }
+      }
+      // ekranda aynı noktada durmasın diye 5 dakikada bir hafif kaydır
+      if (now.getSeconds() === 0 && now.getMinutes() % 5 === 0) {
+        drift++;
+        var dx = Math.round(Math.sin(drift * 1.7) * 14), dy = Math.round(Math.cos(drift * 1.3) * 10);
+        $('clockWrap').style.webkitTransform = $('clockWrap').style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+      }
+    }
+  }
+
+  // ================= HAVA DURUMU (Open-Meteo, anahtar gerekmez) =================
+  var weather = null;
+  try { weather = JSON.parse(localStorage.getItem('gece-weather')); } catch (e) {}
+
+  var WMO = {
+    0: ['Açık', 'sun'], 1: ['Az bulutlu', 'partly'], 2: ['Parçalı bulutlu', 'partly'], 3: ['Kapalı', 'cloud'],
+    45: ['Sisli', 'fog'], 48: ['Kırağılı sis', 'fog'],
+    51: ['Hafif çisenti', 'rain'], 53: ['Çisenti', 'rain'], 55: ['Yoğun çisenti', 'rain'], 56: ['Dondurucu çisenti', 'rain'], 57: ['Dondurucu çisenti', 'rain'],
+    61: ['Hafif yağmur', 'rain'], 63: ['Yağmurlu', 'rain'], 65: ['Şiddetli yağmur', 'rain'], 66: ['Dondurucu yağmur', 'rain'], 67: ['Dondurucu yağmur', 'rain'],
+    71: ['Hafif kar', 'snow'], 73: ['Karlı', 'snow'], 75: ['Yoğun kar', 'snow'], 77: ['Kar taneleri', 'snow'],
+    80: ['Sağanak', 'rain'], 81: ['Sağanak', 'rain'], 82: ['Şiddetli sağanak', 'rain'], 85: ['Kar sağanağı', 'snow'], 86: ['Yoğun kar sağanağı', 'snow'],
+    95: ['Gök gürültülü fırtına', 'storm'], 96: ['Dolu ile fırtına', 'storm'], 99: ['Dolu ile fırtına', 'storm']
+  };
+  function wmo(c) { return WMO[c] || ['—', 'cloud']; }
+
+  var icoN = 0;
+  function icon(kind, night) {
+    var S = 'gS' + (++icoN), C = 'gC' + icoN;
+    var sun = night
+      ? '<path d="M40 14a20 20 0 1 0 16 30 16 16 0 0 1-16-30z" fill="url(#' + S + ')"/>'
+      : '<circle cx="34" cy="30" r="13" fill="url(#' + S + ')"/><g stroke="#ffd36e" stroke-width="2.5" stroke-linecap="round" opacity=".8"><path d="M34 8v5M34 47v5M12 30h5M51 30h5M18.5 14.5l3.5 3.5M46 42l3.5 3.5M18.5 45.5l3.5-3.5M46 18l3.5-3.5"/></g>';
+    var cloud = '<path d="M22 54h30a12 12 0 0 0 0-24 16 16 0 0 0-30-3 11 11 0 0 0 0 27z" fill="url(#' + C + ')" stroke="rgba(255,255,255,.5)" stroke-width="1"/>';
+    var defs = '<defs><linearGradient id="' + S + '" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#ff9a3d"/></linearGradient>' +
+               '<linearGradient id="' + C + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="rgba(255,255,255,.85)"/><stop offset="1" stop-color="rgba(170,200,255,.45)"/></linearGradient></defs>';
+    var body = '';
+    if (kind === 'sun') body = sun;
+    else if (kind === 'partly') body = '<g transform="translate(-6,-6)">' + sun + '</g>' + cloud;
+    else if (kind === 'cloud') body = cloud;
+    else if (kind === 'fog') body = cloud + '<g stroke="rgba(255,255,255,.6)" stroke-width="3" stroke-linecap="round"><path d="M14 60h40M20 66h30"/></g>';
+    else if (kind === 'rain') body = cloud + '<g stroke="#5fd0ff" stroke-width="3" stroke-linecap="round"><path d="M26 60l-3 7M37 60l-3 7M48 60l-3 7"/></g>';
+    else if (kind === 'snow') body = cloud + '<g fill="#e8f6ff"><circle cx="25" cy="63" r="2.5"/><circle cx="37" cy="66" r="2.5"/><circle cx="49" cy="63" r="2.5"/></g>';
+    else if (kind === 'storm') body = cloud + '<path d="M38 56l-8 11h7l-4 9 11-13h-7l4-7z" fill="#ffd36e"/>';
+    return '<svg viewBox="0 0 72 72" width="100%" height="100%">' + defs + body + '</svg>';
+  }
+
+  function fetchWeather() {
+    if (cfg.lat == null) return;
+    var url = 'https://api.open-meteo.com/v1/forecast?latitude=' + cfg.lat + '&longitude=' + cfg.lon +
+      '&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day' +
+      '&hourly=temperature_2m,precipitation_probability,weather_code,is_day' +
+      '&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset' +
+      '&timezone=auto&forecast_days=2';
+    fetching = true;
+    var x = new XMLHttpRequest();
+    x.open('GET', url); x.timeout = 15000;
+    x.onloadend = function () { fetching = false; };
+    x.onload = function () {
+      try { weather = JSON.parse(x.responseText); weather._at = Date.now(); localStorage.setItem('gece-weather', JSON.stringify(weather)); } catch (e) {}
+      renderWeather();
+    };
+    x.onerror = x.ontimeout = function () { renderWeather(true); };
+    x.send();
+  }
+
+  function renderDate() {
+    var d = new Date();
+    $('date').textContent = d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + LONG_DAYS[d.getDay()] + (cfg.city ? ' · ' + cfg.city : '');
+    var h = d.getHours();
+    $('greet').innerHTML = (h < 12 ? 'Günaydın' : h < 18 ? 'İyi günler' : 'İyi akşamlar') + (cfg.name ? ' <b>' + esc(cfg.name) + '</b>' : '');
+  }
+
+  function renderWeather(failed) {
+    if (!weather || !weather.current) {
+      $('nowD').textContent = failed ? 'Hava durumu alınamadı (internet?)' : 'Hava durumu yükleniyor…';
+      return;
+    }
+    var c = weather.current, dl = weather.daily, hr = weather.hourly, w = wmo(c.weather_code);
+    $('nowIco').innerHTML = icon(w[1], !c.is_day);
+    $('dIco').innerHTML = icon(w[1], !c.is_day);
+    $('dT').textContent = Math.round(c.temperature_2m) + '°';
+    $('dD').textContent = w[0];
+    var nd = new Date();
+    $('dS').textContent = nd.getDate() + ' ' + MONTHS[nd.getMonth()] + ' ' + LONG_DAYS[nd.getDay()] + ' · ' + Math.round(dl.temperature_2m_min[0]) + '° / ' + Math.round(dl.temperature_2m_max[0]) + '°';
+    $('nowT').textContent = Math.round(c.temperature_2m) + '°';
+    $('nowD').textContent = w[0];
+    $('nowS').textContent = 'Hissedilen ' + Math.round(c.apparent_temperature) + '° · Rüzgar ' + Math.round(c.wind_speed_10m) + ' km/s' +
+      (failed ? ' · (eski veri)' : '');
+    var tmin = Math.round(dl.temperature_2m_min[0]), tmax = Math.round(dl.temperature_2m_max[0]), rp = dl.precipitation_probability_max[0];
+    $('tMin').textContent = tmin + '°'; $('tMax').textContent = tmax + '°'; $('rain').textContent = (rp == null ? '-' : rp) + '%';
+
+    // kısa tavsiye
+    var tips = [];
+    if (rp >= 60) tips.push('☔ Şemsiyeni al, yağmur ihtimali yüksek.');
+    else if (rp >= 30) tips.push('🌂 Yağmur ihtimali var, şemsiye çantada dursun.');
+    var codeMax = Math.max.apply(null, hr.weather_code.slice(6, 22));
+    if (codeMax >= 71 && codeMax <= 86 && codeMax !== 80 && codeMax !== 81 && codeMax !== 82) tips.push('❄️ Bugün kar bekleniyor, yollara dikkat.');
+    if (tmin <= -5) tips.push('🥶 Dışarısı buz gibi, sıkı giyin. Atkı, bere, eldiven.');
+    else if (tmin <= 3) tips.push('🧥 Kalın mont giy, sabah çok soğuk.');
+    else if (tmax <= 12) tips.push('🧥 Ceket almadan çıkma.');
+    else if (tmax >= 28) tips.push('🥵 Sıcak bir gün, bol su iç.');
+    if (c.wind_speed_10m >= 35) tips.push('💨 Rüzgar sert esiyor.');
+    if (!tips.length) tips.push('✨ Güzel bir gün görünüyor, keyfini çıkar.');
+    var sr = dl.sunrise[0].slice(11, 16), ss = dl.sunset[0].slice(11, 16);
+    $('advice').innerHTML = tips.join('<br>') + '<div class="label" style="margin-top:10px">Gün doğumu ' + sr + ' · Gün batımı ' + ss + '</div>';
+
+    // saatlik
+    var nowH = new Date(); nowH.setMinutes(0, 0, 0);
+    var start = 0;
+    for (var i = 0; i < hr.time.length; i++) { if (new Date(hr.time[i]) >= nowH) { start = i; break; } }
+    var html = '';
+    for (var j = start; j < Math.min(start + 12, hr.time.length); j++) {
+      var hw = wmo(hr.weather_code[j]);
+      html += '<div class="h"><div style="opacity:.6">' + (j === start ? 'Şimdi' : hr.time[j].slice(11, 13)) + '</div>' +
+        icon(hw[1], !hr.is_day[j]) + '<div class="ht mono">' + Math.round(hr.temperature_2m[j]) + '°</div>' +
+        '<div class="hr mono">' + (hr.precipitation_probability[j] || 0) + '%</div></div>';
+    }
+    $('hourly').innerHTML = html;
+  }
+
+  // ================= AYAR PANELİ =================
+  function renderPanel() {
+    $('alarmTime').value = cfg.time;
+    $('nightStart').value = cfg.nightStart;
+    $('togOn').classList.toggle('on', cfg.on);
+    $('togSun').classList.toggle('on', cfg.sun);
+    var order = [1, 2, 3, 4, 5, 6, 0], h = '';
+    order.forEach(function (d) { h += '<div class="day' + (cfg.days[d] ? ' on' : '') + '" data-d="' + d + '">' + DAY_NAMES[d] + '</div>'; });
+    $('days').innerHTML = h;
+    Array.prototype.forEach.call($('days').children, function (el) {
+      tap(el, function () { var d = +el.getAttribute('data-d'); cfg.days[d] = cfg.days[d] ? 0 : 1; el.classList.toggle('on', !!cfg.days[d]); });
+    });
+  }
+  var testing = false;
+  tap($('openPanel'), function () { clearTimeout(awakeTimer); renderPanel(); $('panel').classList.remove('hidden'); });
+  tap($('togOn'), function () { cfg.on = !cfg.on; $('togOn').classList.toggle('on', cfg.on); });
+  tap($('togSun'), function () { cfg.sun = !cfg.sun; $('togSun').classList.toggle('on', cfg.sun); });
+  tap($('testBtn'), function () {
+    unlockAudio();
+    if (testing) { stopSound(); testing = false; $('testBtn').textContent = 'Sesi dene'; return; }
+    testing = true; $('testBtn').textContent = 'Durdur'; startSound(6);
+  });
+  tap($('saveBtn'), function () {
+    if ($('alarmTime').value) cfg.time = $('alarmTime').value.slice(0, 5);
+    if ($('nightStart').value) cfg.nightStart = $('nightStart').value.slice(0, 5);
+    saveCfg(); stopSound(); testing = false; $('testBtn').textContent = 'Sesi dene';
+    // bugünün alarmı henüz çalmadıysa yeniden çalabilsin
+    var now = new Date(); if (hhmm(now) < cfg.time) { lastFired = ''; localStorage.setItem('gece-last', ''); }
+    $('panel').classList.add('hidden'); tick(); goDim();
+  });
+
+  // ================= ETKİLEŞİM =================
+  function goDim() { clearTimeout(awakeTimer); document.body.classList.remove('awake'); }
+  tap($('night'), function (e) {
+    if (e && e.target && e.target.closest && e.target.closest('.btn')) return;
+    if (document.body.classList.contains('awake')) { goDim(); return; }
+    document.body.classList.add('awake');
+    clearTimeout(awakeTimer); awakeTimer = setTimeout(goDim, 12000);
+  });
+  tap($('showWeather'), function () { goDim(); showMorning(); });
+  tap($('okBtn'), backToNight);
+  tap($('snoozeBtn'), snooze);
+  $('fName').value = cfg.name || ''; $('fCity').value = cfg.city || '';
+  function begin() { renderDate(); setMode('night'); weather = null; fetchWeather(); tick(); }
+  tap($('startBtn'), function () {
+    unlockAudio();   // ses kilidi dokunuşun içinde açılmalı
+    var name = $('fName').value.trim(), city = $('fCity').value.trim();
+    cfg.name = name;
+    if (!city) { $('fErr').textContent = 'Hava durumu için bir şehir yaz.'; return; }
+    if (city === cfg.city && cfg.lat != null) { saveCfg(); begin(); return; }
+    $('fErr').textContent = 'Şehir aranıyor…';
+    var x = new XMLHttpRequest();
+    x.open('GET', 'https://geocoding-api.open-meteo.com/v1/search?count=1&language=tr&name=' + encodeURIComponent(city));
+    x.timeout = 12000;
+    x.onload = function () {
+      try {
+        var r = JSON.parse(x.responseText).results;
+        if (!r || !r.length) { $('fErr').textContent = 'Şehir bulunamadı, başka yazımla dene.'; return; }
+        cfg.city = r[0].name; cfg.lat = r[0].latitude; cfg.lon = r[0].longitude;
+        $('fErr').textContent = ''; saveCfg(); begin();
+      } catch (e) { $('fErr').textContent = 'Bir hata oldu, tekrar dene.'; }
+    };
+    x.onerror = x.ontimeout = function () { $('fErr').textContent = 'İnternet yok gibi, tekrar dene.'; };
+    x.send();
+  });
+
+  // basılı tutarak kapat (yanlışlıkla kapanmasın)
+  var holdT = null, holdStart = 0, HOLD_MS = 1500;
+  function holdFrame() {
+    var k = Math.min(1, (Date.now() - holdStart) / HOLD_MS);
+    $('holdArc').style.strokeDashoffset = 490 * (1 - k);
+    if (k >= 1) { holdEnd(); dismiss(); return; }
+    holdT = requestAnimationFrame(holdFrame);
+  }
+  function holdBegin(e) { if (e) e.preventDefault(); holdStart = Date.now(); cancelAnimationFrame(holdT); holdT = requestAnimationFrame(holdFrame); }
+  function holdEnd() { cancelAnimationFrame(holdT); $('holdArc').style.strokeDashoffset = 490; }
+  var hb = $('holdBtn');
+  hb.addEventListener('touchstart', holdBegin); hb.addEventListener('touchend', holdEnd); hb.addEventListener('touchcancel', holdEnd);
+  hb.addEventListener('mousedown', holdBegin); hb.addEventListener('mouseup', holdEnd); hb.addEventListener('mouseleave', holdEnd);
+
+  // sayfa arka plandan dönerse sesi yeniden aç
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && ctx && ctx.state === 'suspended') ctx.resume(); });
+
+  // ================= BAŞLAT =================
+  setMode('start');
+  renderDate();
+  if (weather) renderWeather();
+  setInterval(tick, 1000);
+  tick();
+
+  // Demo / test: index.html?demo=ring | morning | night | sunrise
+  var demo = (location.search.match(/demo=(\w+)/) || [])[1];
+  if (demo === 'night' || demo === 'awake' || demo === 'sunrise') cfg.nightStart = '00:00';
+  if (demo === 'night') { setMode('night'); tick(); }
+  if (demo === 'day') { lastFired = dayKey(new Date()); cfg.nightStart = '23:59'; setMode('night'); tick(); }
+  if (demo === 'awake') { setMode('night'); tick(); document.body.classList.add('awake'); }
+  if (demo === 'sunrise') { setMode('night'); tick(); setSun(.6); document.body.classList.add('sunrise'); }
+  if (demo === 'ring') { setMode('ring'); setSun(1); }
+  if (demo === 'morning') { showMorning(); }
+  if (demo === 'panel') { setMode('night'); renderPanel(); $('panel').classList.remove('hidden'); }
+  window.__setWeather = function (w) { weather = w; renderWeather(); };
+})();
+</script>
+</body>
+</html>
