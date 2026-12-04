@@ -111,7 +111,6 @@
   .h svg { width: 30px; height: 30px; margin: 6px 0; }
   .h .ht { font-size: 16px; }
   .h .hr { font-size: 11px; color: #7fd8ff; margin-top: 2px; }
-  #okBtn { display: block; margin: 18px auto 0; width: 200px; }
 
   /* ---------- Ayar paneli ---------- */
   #panel { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center;
@@ -131,6 +130,28 @@
   .day { width: 38px; height: 38px; line-height: 38px; text-align: center; border-radius: 50%; font-size: 12px; background: rgba(255,255,255,.07); }
   .day.on { background: rgba(52,199,255,.85); color: #001018; font-weight: 600; }
   .actions { text-align: center; margin-top: 14px; }
+
+  /* ---------- Sabah sayfaları, uyku, döviz ---------- */
+  @media (orientation: portrait) { #morning { padding-top: 64px; } }
+  .mtop { position: absolute; top: 12px; right: 14px; z-index: 5; display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; }
+  .mtop .btn { padding: 9px 18px; margin: 0 0 0 10px; font-size: 15px; width: auto; display: inline-block; }
+  #dots .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin: 0 4px; background: rgba(255,255,255,.3); -webkit-transition: background .4s; transition: background .4s; }
+  #dots .dot.on { background: #fff; }
+  .page { -webkit-transition: opacity .8s; transition: opacity .8s; }
+  .page.off { display: none !important; }
+  .card2 { padding: 14px 16px; margin-bottom: 12px; }
+  .card2 .big { font-size: 40px; font-weight: 200; margin-top: 4px; }
+  .card2 .sub { font-size: 13px; opacity: .6; margin-top: 2px; }
+  .card2 .txt { font-size: 15px; line-height: 1.45; margin-top: 6px; }
+  #sleepChart svg { display: block; width: 100%; height: 110px; margin-top: 8px; }
+  .fxrow { display: -webkit-flex; display: flex; margin-top: 8px; }
+  .fx1 { -webkit-flex: 1; flex: 1; text-align: center; }
+  .fx1 .k { font-size: 12px; opacity: .6; letter-spacing: 1px; }
+  .fx1 .v { font-size: 22px; font-weight: 300; margin: 2px 0; }
+  .fx1 .c { font-size: 12px; }
+  .up { color: #5fe3a1; } .down { color: #ff7a7a; }
+  #dayInfo .dfx { margin-left: 14px; padding-left: 14px; border-left: 1px solid rgba(255,255,255,.18); font-size: 14px; opacity: .8; line-height: 1.4; text-align: left; }
+  #dayInfo .dfx:empty { display: none; }
 
   /* ---------- GÜNDÜZ MODU (7/24 panel) ---------- */
   #dayInfo { display: none; margin-top: 3vmin; padding: 10px 20px; -webkit-align-items: center; align-items: center; font-size: 18px; }
@@ -170,7 +191,10 @@
     .stat { padding: 10px 6px; }
     #advice { margin-top: 0; padding: 12px 14px; font-size: 15px; }
     #hourly { padding: 10px 6px; }
-    #okBtn { margin-top: 10px; width: 100%; }
+    #morning { padding-top: 16px; }
+    #morning .colR { margin-top: 50px; }
+    #morning .card2 { margin-bottom: 10px; padding: 12px 14px; }
+    #morning .card2 .txt { font-size: 14px; }
     #panel .card { max-width: 600px; padding: 16px 18px; }
     #panel .pwrap { display: -webkit-flex; display: flex; }
     #panel .pl { -webkit-flex: 0 0 46%; flex: 0 0 46%; margin-right: 16px; }
@@ -204,7 +228,7 @@
   <div id="clockWrap">
     <div id="clock" class="mono">--:--</div>
     <div id="nextAlarm" class="mono"></div>
-    <div id="dayInfo" class="glass"><div class="di" id="dIco"></div><div class="dt mono" id="dT">--°</div><div class="dd"><span id="dD">…</span><small id="dS"></small></div></div>
+    <div id="dayInfo" class="glass"><div class="di" id="dIco"></div><div class="dt mono" id="dT">--°</div><div class="dd"><span id="dD">…</span><small id="dS"></small></div><div class="dfx mono" id="dFx"></div></div>
   </div>
   <div id="nightUi">
     <div class="btn glass" id="openPanel">Alarm</div>
@@ -226,7 +250,8 @@
 
 <!-- Sabah ekranı -->
 <div id="morning" class="layer hidden">
-  <div class="wrap"><div class="colL">
+  <div class="mtop"><div id="dots"><span class="dot on" data-p="0"></span><span class="dot" data-p="1"></span></div><div class="btn glass" id="okBtn">Tamam</div></div>
+  <div class="wrap page" id="page0"><div class="colL">
     <div id="greet">Günaydın</div>
     <div id="date"></div>
     <div class="glass now">
@@ -244,7 +269,17 @@
     </div></div><div class="colR">
     <div class="glass" id="advice">…</div>
     <div class="glass" id="hourly"></div>
-    <div class="btn glass" id="okBtn">Tamam</div>
+  </div></div>
+  <div class="wrap page off" id="page1"><div class="colL">
+    <div class="glass card2" id="sleepCard">
+      <div class="label">Uyku · Son 7 gün</div>
+      <div class="big mono" id="sleepDur">--</div>
+      <div class="sub" id="sleepRange">Henüz kayıt yok</div>
+      <div id="sleepChart"></div>
+    </div>
+  </div><div class="colR">
+    <div class="glass card2" id="sleepNote"><div class="label">Yorum</div><div id="sleepTxt" class="txt">İlk kayıt yarın sabah alarmı kapatınca oluşacak.</div></div>
+    <div class="glass card2" id="fxCard"><div class="label">Döviz</div><div id="fx" class="fxrow">Yükleniyor…</div><div class="sub" id="fxDate"></div></div>
   </div></div>
 </div>
 
@@ -400,6 +435,160 @@
   }
   var fetching = false;
 
+  // ================= UYKU TAKİBİ =================
+  // Yatış: gece modunda ekrana son dokunduğun an (dokunmadıysan gece modunun başladığı an).
+  // Kalkış: alarmı kapattığın an.
+  var snoozeCount = 0;
+  function loadSleep() { try { return JSON.parse(localStorage.getItem('gece-sleep')) || []; } catch (e) { return []; } }
+  function markBed(force) {
+    var now = new Date();
+    if (!isNightTime(now)) return;
+    var nxt = nextAlarmDate(now);
+    // alarmdan 2 saatten az önceki dokunuşlar (uyanıp saate bakma) yatış sayılmaz
+    if (!force && nxt && (nxt - now) < 2 * 3600000 && now.getHours() < 12) return;
+    localStorage.setItem('gece-bed', String(now.getTime()));
+  }
+  function recordWake() {
+    var bed = +localStorage.getItem('gece-bed'), wake = Date.now();
+    localStorage.removeItem('gece-bed');
+    if (!bed || wake - bed < 3600000 || wake - bed > 16 * 3600000) return;
+    var list = loadSleep();
+    list.push({ d: dayKey(new Date(wake)), b: bed, w: wake, s: snoozeCount });
+    while (list.length > 60) list.shift();
+    localStorage.setItem('gece-sleep', JSON.stringify(list));
+  }
+  function fmtDur(min) { min = Math.round(min); return Math.floor(min / 60) + ' sa ' + pad(min % 60) + ' dk'; }
+  function minsOfBed(ts) { var d = new Date(ts), m = d.getHours() * 60 + d.getMinutes(); return m < 12 * 60 ? m + 1440 : m; } // 18:00 → 1080, 01:00 → 1500
+
+  function sleepComment(list) {
+    var last = list[list.length - 1], dur = (last.w - last.b) / 60000, tips = [];
+    var h = dur / 60;
+    if (h < 5) tips.push('😵 Çok az uyudun. Bugün kendine yüklenme, bu akşam erken yatmaya çalış.');
+    else if (h < 6.5) tips.push('😐 Biraz az uyudun. Bu akşam 30-45 dk erken yatmayı dene.');
+    else if (h < 7) tips.push('🙂 Fena değil ama 7 saatin biraz altında kaldın.');
+    else if (h <= 9) tips.push('💪 Harika, ideal aralıktasın (7-9 saat).');
+    else tips.push('🛌 Uzun uyumuşsun. Yorgunluk birikmiş olabilir.');
+
+    var week = list.slice(-7);
+    if (week.length >= 3) {
+      var prev = week.slice(0, -1), avg = 0;
+      prev.forEach(function (r) { avg += (r.w - r.b) / 60000; }); avg /= prev.length;
+      var diff = Math.round(dur - avg);
+      if (Math.abs(diff) >= 30) tips.push((diff > 0 ? '📈 ' : '📉 ') + 'Haftalık ortalamandan ' + fmtDur(Math.abs(diff)).replace(/^0 sa /, '') + (diff > 0 ? ' fazla.' : ' az.'));
+      var debt = 0; week.forEach(function (r) { debt += Math.max(0, 450 - (r.w - r.b) / 60000); });
+      if (debt >= 180) tips.push('⚠️ Son ' + week.length + ' günde yaklaşık ' + Math.round(debt / 60) + ' saat uyku borcun birikti.');
+      var beds = week.map(function (r) { return minsOfBed(r.b); }), mb = 0, sd = 0;
+      beds.forEach(function (b) { mb += b; }); mb /= beds.length;
+      beds.forEach(function (b) { sd += (b - mb) * (b - mb); }); sd = Math.sqrt(sd / beds.length);
+      if (sd > 60) tips.push('🔀 Yatış saatlerin çok değişken. Her gün aynı saatte yatmak uykuya dalmayı kolaylaştırır.');
+      else if (week.length >= 4 && sd < 30) tips.push('🎯 Yatış saatin düzenli, böyle devam.');
+    }
+    var bm = minsOfBed(last.b);
+    if (bm >= 1440 + 60) tips.push('🌙 Dün ' + hhmm(new Date(last.b)) + "'da yattın, biraz geç oldu.");
+    if (last.s >= 2) tips.push('😅 Alarmı ' + last.s + ' kez erteledin.');
+    return tips.slice(0, 3).join('<br>');
+  }
+
+  function sleepChart(list) {
+    var days = [], now = new Date();
+    for (var i = 6; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate() - i), k = dayKey(d), rec = null;
+      for (var j = list.length - 1; j >= 0; j--) if (list[j].d === k) { rec = list[j]; break; }
+      days.push({ lbl: DAY_NAMES[d.getDay()], h: rec ? (rec.w - rec.b) / 3600000 : 0, today: i === 0 });
+    }
+    var W = 280, H = 110, base = 92, max = 10, bw = 26, gapX = W / 7, svg = '';
+    var y7 = base - 7 / max * 80;
+    svg += '<line x1="0" x2="' + W + '" y1="' + y7 + '" y2="' + y7 + '" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 4"/>';
+    days.forEach(function (d, i) {
+      var x = i * gapX + (gapX - bw) / 2, bh = Math.min(d.h, max) / max * 80;
+      var col = d.h === 0 ? 'rgba(255,255,255,.08)' : d.h < 6.5 ? '#ff8a6a' : d.h < 7 ? '#ffd36e' : '#5fd0ff';
+      svg += '<rect x="' + x + '" y="' + (base - Math.max(bh, 3)) + '" width="' + bw + '" height="' + Math.max(bh, 3) + '" rx="5" fill="' + col + '" opacity="' + (d.today ? 1 : .75) + '"/>';
+      if (d.h) svg += '<text x="' + (x + bw / 2) + '" y="' + (base - bh - 4) + '" fill="#fff" font-size="9" text-anchor="middle" opacity=".8">' + d.h.toFixed(1) + '</text>';
+      svg += '<text x="' + (x + bw / 2) + '" y="' + (H - 2) + '" fill="rgba(255,255,255,' + (d.today ? '.95' : '.5') + ')" font-size="10" text-anchor="middle">' + d.lbl + '</text>';
+    });
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '">' + svg + '</svg>';
+  }
+
+  function renderSleep() {
+    var list = loadSleep();
+    $('sleepChart').innerHTML = sleepChart(list);
+    if (!list.length) return;
+    var last = list[list.length - 1];
+    $('sleepDur').textContent = fmtDur((last.w - last.b) / 60000);
+    $('sleepRange').textContent = hhmm(new Date(last.b)) + ' → ' + hhmm(new Date(last.w)) + (last.d === dayKey(new Date()) ? '' : ' (önceki kayıt)');
+    $('sleepTxt').innerHTML = sleepComment(list);
+  }
+
+  // ================= DÖVİZ (ECB kurları, anahtar gerekmez) =================
+  var fx = null, fxFetching = false;
+  try { fx = JSON.parse(localStorage.getItem('gece-fx')); } catch (e) {}
+  function fetchFx() {
+    if (fxFetching) return; fxFetching = true;
+    var from = new Date(Date.now() - 12 * 86400000);
+    var ds = from.getFullYear() + '-' + pad(from.getMonth() + 1) + '-' + pad(from.getDate());
+    var x = new XMLHttpRequest();
+    x.open('GET', 'https://api.frankfurter.dev/v1/' + ds + '..?base=EUR&symbols=PLN,TRY,USD'); x.timeout = 12000;
+    x.onloadend = function () { fxFetching = false; };
+    x.onload = function () {
+      try {
+        var r = JSON.parse(x.responseText).rates, keys = Object.keys(r).sort();
+        if (!keys.length) throw 0;
+        var a = r[keys[keys.length - 1]], b = keys.length > 1 ? r[keys[keys.length - 2]] : null;
+        fx = { date: keys[keys.length - 1], cur: a, prev: b, _at: Date.now() };
+        localStorage.setItem('gece-fx', JSON.stringify(fx));
+      } catch (e) { fetchFxFallback(); return; }
+      renderFx();
+    };
+    x.onerror = x.ontimeout = fetchFxFallback;
+    x.send();
+  }
+  function fetchFxFallback() {
+    var x = new XMLHttpRequest();
+    x.open('GET', 'https://open.er-api.com/v6/latest/EUR'); x.timeout = 12000;
+    x.onload = function () {
+      try {
+        var r = JSON.parse(x.responseText).rates;
+        fx = { date: '', cur: { PLN: r.PLN, TRY: r.TRY, USD: r.USD }, prev: fx && fx.cur ? fx.cur : null, _at: Date.now() };
+        localStorage.setItem('gece-fx', JSON.stringify(fx));
+      } catch (e) {}
+      renderFx();
+    };
+    x.onerror = x.ontimeout = function () { renderFx(); };
+    x.send();
+  }
+  function pairs(c) { return [['EUR/PLN', c.PLN], ['EUR/TRY', c.TRY], ['PLN/TRY', c.TRY / c.PLN], ['USD/PLN', c.PLN / c.USD]]; }
+  function num(v, d) { return v.toFixed(d).replace('.', ','); }
+  function renderFx() {
+    if (!fx || !fx.cur) { $('fx').textContent = 'Kurlar alınamadı'; return; }
+    var cur = pairs(fx.cur), prev = fx.prev ? pairs(fx.prev) : null, html = '';
+    cur.forEach(function (p, i) {
+      var ch = prev ? (p[1] / prev[i][1] - 1) * 100 : null;
+      html += '<div class="fx1"><div class="k">' + p[0] + '</div><div class="v mono">' + num(p[1], p[1] < 10 ? 3 : 2) + '</div>' +
+        (ch == null ? '' : '<div class="c mono ' + (ch >= 0 ? 'up">▲ ' : 'down">▼ ') + num(Math.abs(ch), 2) + '%</div>') + '</div>';
+    });
+    $('fx').innerHTML = html;
+    $('fxDate').textContent = (fx.date ? 'ECB · ' + fx.date.split('-').reverse().join('.') : '') + (prev ? ' · bir önceki güne göre' : '');
+    $('dFx').innerHTML = '€ ' + num(fx.cur.PLN, 2) + ' zł<br>€ ' + num(fx.cur.TRY, 2) + ' ₺';
+  }
+
+  // ================= SABAH SAYFALARI =================
+  var page = 0, pageTimer = null;
+  function showPage(n) {
+    page = n;
+    $('page0').classList.toggle('off', n !== 0); $('page1').classList.toggle('off', n !== 1);
+    Array.prototype.forEach.call($('dots').children, function (d, i) { d.classList.toggle('on', i === n); });
+  }
+  function autoPages() { clearInterval(pageTimer); pageTimer = setInterval(function () { showPage(page ? 0 : 1); }, 15000); }
+  Array.prototype.forEach.call(document.querySelectorAll('#dots .dot'), function (d) {
+    tap(d, function () { showPage(+d.getAttribute('data-p')); autoPages(); });
+  });
+  var sx = null;
+  $('morning').addEventListener('touchstart', function (e) { sx = e.touches[0].clientX; });
+  $('morning').addEventListener('touchend', function (e) {
+    if (sx == null) return; var dx = e.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 60) { showPage(dx < 0 ? 1 : 0); autoPages(); }
+  });
+
   function startRing() {
     ringStarted = Date.now();
     lastFired = dayKey(new Date()); localStorage.setItem('gece-last', lastFired);
@@ -411,13 +600,14 @@
   }
   function snooze() {
     stopSound();
-    snoozeUntil = Date.now() + SNOOZE_MIN * 60000;
+    snoozeUntil = Date.now() + SNOOZE_MIN * 60000; snoozeCount++;
     setMode('night');
     document.body.classList.add('sunrise');
     setSun(.55);
   }
   function dismiss() {
     stopSound(); snoozeUntil = 0;
+    recordWake(); snoozeCount = 0;
     document.body.classList.remove('sunrise');
     showMorning();
   }
@@ -425,10 +615,12 @@
     setMode('morning');
     renderDate();
     fetchWeather();
+    renderSleep(); renderFx(); fetchFx();
+    showPage(0); autoPages();
     clearTimeout(morningTimer);
     morningTimer = setTimeout(backToNight, MORNING_TIMEOUT_MIN * 60000);
   }
-  function backToNight() { clearTimeout(morningTimer); setSun(0); setMode('night'); }
+  function backToNight() { clearTimeout(morningTimer); clearInterval(pageTimer); setSun(0); setMode('night'); }
 
   var drift = 0;
   function tick() {
@@ -442,6 +634,9 @@
     if (mode === 'night') {
       $('nextAlarm').textContent = cfg.on ? '⏰ ' + cfg.time : 'alarm kapalı';
       var day = !isNightTime(now) && !snoozeUntil;
+      if (!day && !snoozeUntil && !localStorage.getItem('gece-bed')) markBed(true);   // gece başladı, dokunuş olmasa da kaydet
+      if (day) localStorage.removeItem('gece-bed');
+      if (day && (!fx || Date.now() - fx._at > 3 * 3600000)) fetchFx();
       document.body.classList.toggle('daymode', day);
       if (day && !fetching && (!weather || !weather._at || Date.now() - weather._at > 30 * 60000)) fetchWeather();
 
@@ -615,6 +810,8 @@
 
   // ================= ETKİLEŞİM =================
   function goDim() { clearTimeout(awakeTimer); document.body.classList.remove('awake'); }
+  $('night').addEventListener('touchstart', function () { if (mode === 'night' && !snoozeUntil) markBed(); });
+  $('night').addEventListener('mousedown', function () { if (mode === 'night' && !snoozeUntil) markBed(); });
   tap($('night'), function (e) {
     if (e && e.target && e.target.closest && e.target.closest('.btn')) return;
     if (document.body.classList.contains('awake')) { goDim(); return; }
@@ -669,6 +866,7 @@
   setMode('start');
   renderDate();
   if (weather) renderWeather();
+  if (fx) renderFx();
   setInterval(tick, 1000);
   tick();
 
@@ -681,6 +879,7 @@
   if (demo === 'sunrise') { setMode('night'); tick(); setSun(.6); document.body.classList.add('sunrise'); }
   if (demo === 'ring') { setMode('ring'); setSun(1); }
   if (demo === 'morning') { showMorning(); }
+  if (demo === 'sleep') { showMorning(); showPage(1); clearInterval(pageTimer); }
   if (demo === 'panel') { setMode('night'); renderPanel(); $('panel').classList.remove('hidden'); }
   window.__setWeather = function (w) { weather = w; renderWeather(); };
 })();
