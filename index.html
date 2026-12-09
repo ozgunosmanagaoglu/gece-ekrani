@@ -130,6 +130,23 @@
   .day { width: 38px; height: 38px; line-height: 38px; text-align: center; border-radius: 50%; font-size: 12px; background: rgba(255,255,255,.07); }
   .day.on { background: rgba(52,199,255,.85); color: #001018; font-weight: 600; }
   .actions { text-align: center; margin-top: 14px; }
+  .phead { display: -webkit-flex; display: flex; -webkit-justify-content: space-between; justify-content: space-between; -webkit-align-items: center; align-items: center; margin-bottom: 8px; }
+  .phead h2 { margin-bottom: 0 !important; }
+  .h2s { font-size: 16px !important; opacity: .7; margin-bottom: 4px !important; }
+  #alarmList { max-height: 270px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .arow { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; padding: 8px 12px; margin-bottom: 8px; border-radius: 16px;
+          background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); }
+  .arow .at { font-size: 30px; font-weight: 200; line-height: 1.1; }
+  .arow .am { font-size: 12px; opacity: .6; margin-top: 1px; }
+  .arow .ainfo { -webkit-flex: 1; flex: 1; min-width: 0; }
+  .arow.off .at, .arow.off .am { opacity: .3; }
+  .empty { opacity: .5; font-size: 14px; padding: 16px 4px; }
+  .tinput { font-size: 17px; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.15); border-radius: 10px; padding: 4px 8px; -webkit-appearance: none; font-family: inherit; }
+  #presets { margin-top: 8px; white-space: nowrap; overflow-x: auto; }
+  .chip { display: inline-block; padding: 6px 10px; margin: 0 4px 0 0; border-radius: 12px; font-size: 12px; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.12); }
+  .chip.on { background: rgba(52,199,255,.85); color: #001018; font-weight: 600; border-color: transparent; }
+  .pill.ghost { background: rgba(255,255,255,.12); color: #fff; }
+  .btn.danger { color: #ff8a8a; }
 
   /* ---------- Sabah sayfaları, uyku, döviz ---------- */
   @media (orientation: portrait) { #morning { padding-top: 64px; } }
@@ -212,6 +229,8 @@
     #panel .pl { -webkit-flex: 0 0 46%; flex: 0 0 46%; margin-right: 16px; }
     #panel .pr { -webkit-flex: 1; flex: 1; }
     #panel h2 { margin-bottom: 8px; }
+    #alarmList { max-height: 255px; }
+    #editView .field { padding: 7px 12px; font-size: 15px; }
     .actions { margin-top: 6px; white-space: nowrap; }
     .actions .btn { padding: 10px 14px; margin: 3px; font-size: 15px; }
     #panel .opt { padding: 6px 2px; font-size: 15px; }
@@ -302,21 +321,39 @@
 <!-- Alarm ayarları -->
 <div id="panel" class="layer hidden">
   <div class="card glass">
-    <div class="pwrap"><div class="pl"><h2>Alarm</h2>
-    <input type="time" id="alarmTime" value="07:30">
-    <div id="days"></div>
-    <div class="opt"><div>Uyku modu<small>Dokunulmayınca ekran kararır</small></div><div class="pill" id="sleepPill">5 dk</div></div>
-    <div class="opt"><div>Gece saat görünsün<small>Uyku modunda kırmızı saat kalır</small></div><div class="tog" id="togKeep"></div></div>
-    <div class="opt"><div>Hareketle uyan<small id="camNote">Ön kamera, el sallayınca uyanır / erteler</small></div><div class="tog" id="togCam"></div></div>
+    <!-- Liste görünümü -->
+    <div id="listView" class="pwrap"><div class="pl">
+      <div class="phead"><h2>Alarmlar</h2><div class="pill" id="addAlarm">+ Ekle</div></div>
+      <div id="alarmList"></div>
     </div><div class="pr">
-    <div class="opt"><div>Alarm açık</div><div class="tog" id="togOn"></div></div>
-    <div class="opt"><div>Gün doğumu ışığı<small>Alarmdan 10 dk önce ekran yavaşça aydınlanır</small></div><div class="tog" id="togSun"></div></div>
-    <div class="opt"><div>Gece modu başlangıcı<small>Bu saatten alarma kadar ekran kırmızı ve kısık</small></div>
-      <input type="time" id="nightStart" value="22:00" style="font-size:18px;color:#fff;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:10px;padding:4px 8px;-webkit-appearance:none;font-family:inherit"></div>
-    <div class="actions">
-      <div class="btn glass" id="testBtn">Sesi dene</div>
-      <div class="btn glass" id="saveBtn">Kaydet</div>
-    </div></div></div>
+      <h2 class="h2s">Genel</h2>
+      <div class="opt"><div>Gece modu başlangıcı<small>Bu saatten sabah alarmına kadar kırmızı ve kısık</small></div>
+        <input type="time" id="nightStart" value="22:00" class="tinput"></div>
+      <div class="opt"><div>Uyku modu<small>Dokunulmayınca ekran kararır</small></div><div class="pill" id="sleepPill">5 dk</div></div>
+      <div class="opt"><div>Gece saat görünsün<small>Uyku modunda kırmızı saat kalır</small></div><div class="tog" id="togKeep"></div></div>
+      <div class="opt"><div>Hareketle uyan<small id="camNote">Ön kamera, el sallayınca uyanır / erteler</small></div><div class="tog" id="togCam"></div></div>
+      <div class="actions"><div class="btn glass" id="closePanel">Kapat</div></div>
+    </div></div>
+
+    <!-- Düzenleme görünümü -->
+    <div id="editView" class="pwrap hidden"><div class="pl">
+      <h2 id="editTitle">Yeni alarm</h2>
+      <input type="time" id="alarmTime" value="07:30">
+      <input class="field" id="alarmLabel" placeholder="Etiket (ör. İş, Spor, İlaç)" maxlength="24" autocomplete="off" style="margin-top:8px">
+      <div id="presets"><span class="chip" data-p="all">Her gün</span><span class="chip" data-p="wd">Hafta içi</span><span class="chip" data-p="we">Hafta sonu</span><span class="chip" data-p="once">Tek sefer</span></div>
+      <div id="days"></div>
+    </div><div class="pr">
+      <div class="opt"><div>Ses</div><div><span class="pill ghost" id="playSound">▶</span> <span class="pill" id="soundPill">Kristal</span></div></div>
+      <div class="opt"><div>Sesin yükselmesi<small>Kısıktan tam sese geçiş süresi</small></div><div class="pill" id="rampPill">90 sn</div></div>
+      <div class="opt"><div>Erteleme süresi</div><div class="pill" id="snzPill">9 dk</div></div>
+      <div class="opt"><div>Gün doğumu ışığı<small>10 dk önce ekran yavaşça aydınlanır</small></div><div class="tog" id="togSun"></div></div>
+      <div class="opt"><div>Bir sonrakini atla<small id="skipNote">Tatil ya da izin günü için</small></div><div class="tog" id="togSkip"></div></div>
+      <div class="actions">
+        <div class="btn glass danger" id="delBtn">Sil</div>
+        <div class="btn glass" id="cancelBtn">Vazgeç</div>
+        <div class="btn glass" id="saveBtn">Kaydet</div>
+      </div>
+    </div></div>
   </div>
 </div>
 
@@ -327,8 +364,6 @@
   // ================= AYARLAR =================
   // Ad ve şehir kodda yok: ilk açılışta girilir, sadece bu telefonda saklanır.
   var SUNRISE_MIN = 10;                          // alarmdan kaç dk önce ışık başlasın
-  var SNOOZE_MIN = 9;
-  var RAMP_SEC = 90;                             // ses kaç saniyede tam seviyeye çıksın
   var MORNING_TIMEOUT_MIN = 45;                  // sabah ekranı kaç dk sonra gece moduna dönsün
   var DAY_NAMES = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
   var MONTHS = ['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağustos','Eylül','Ekim','Kasım','Aralık'];
@@ -348,11 +383,30 @@
   // ================= DURUM =================
   var cfg = { time: '07:30', on: true, sun: true, days: [1, 1, 1, 1, 1, 1, 1], nightStart: '22:00', name: '', city: '', lat: null, lon: null, sleepMin: 5, keepClock: true, motion: false };
   try { var s = JSON.parse(localStorage.getItem('gece-cfg')); if (s) { for (var k in s) cfg[k] = s[k]; } } catch (e) {}
+  // Eski tek alarmı yeni çoklu alarm listesine taşı
+  var SOUNDS = [['kristal', 'Kristal'], ['yumusak', 'Yumuşak'], ['kuslar', 'Kuşlar'], ['klasik', 'Klasik']];
+  var RAMPS = [0, 30, 60, 90, 180, 300];
+  var SNOOZES = [5, 9, 10, 15, 20];
+  function newAlarm() { return { id: 'a' + Date.now().toString(36), time: '07:30', on: true, days: [1, 1, 1, 1, 1, 1, 1], label: '', sound: 'kristal', ramp: 90, snooze: 9, sun: true, skip: '' }; }
+  var fired = {};
+  try { fired = JSON.parse(localStorage.getItem('gece-fired')) || {}; } catch (e) {}
+  if (!cfg.alarms) {
+    var a0 = newAlarm(); a0.id = 'a1';
+    if (cfg.time) a0.time = cfg.time;
+    if (cfg.on === false) a0.on = false;
+    if (cfg.days) a0.days = cfg.days;
+    if (cfg.sun === false) a0.sun = false;
+    cfg.alarms = [a0];
+    var oldLast = localStorage.getItem('gece-last'); if (oldLast) fired.a1 = oldLast;
+    delete cfg.time; delete cfg.on; delete cfg.days; delete cfg.sun;
+    try { localStorage.setItem('gece-cfg', JSON.stringify(cfg)); localStorage.setItem('gece-fired', JSON.stringify(fired)); localStorage.removeItem('gece-last'); } catch (e) {}
+  }
+  function saveFired() { localStorage.setItem('gece-fired', JSON.stringify(fired)); }
   function saveCfg() { localStorage.setItem('gece-cfg', JSON.stringify(cfg)); }
 
   var mode = 'start';          // start | night | ring | morning
   var snoozeUntil = 0;
-  var lastFired = localStorage.getItem('gece-last') || '';
+  var current = null;   // çalan alarm
   var awakeTimer = null, morningTimer = null, ringStarted = 0;
 
   function setMode(m) {
@@ -410,24 +464,58 @@
     g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
     o.start(when); o2.start(when); o.stop(when + dur + .05); o2.stop(when + dur + .05);
   }
+  // ---- Alarm sesleri (hepsi kodla üretiliyor, dosya yok) ----
+  function tone(type, freq, when, dur, vol, attack, freqEnd) {
+    var o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, when);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(freqEnd, when + dur * .8);
+    o.connect(g); g.connect(master);
+    g.gain.setValueAtTime(0.0001, when);
+    g.gain.exponentialRampToValueAtTime(vol, when + (attack || .01));
+    g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    o.start(when); o.stop(when + dur + .05);
+  }
   var PHRASES = [[523.25, 659.25, 783.99, 987.77], [587.33, 739.99, 880.0, 1108.73], [523.25, 783.99, 659.25, 1046.5]];
   var phraseIdx = 0;
+  var SOUND_FX = {
+    kristal: { every: 3200, play: function (t) {
+      var notes = PHRASES[phraseIdx++ % PHRASES.length];
+      for (var i = 0; i < notes.length; i++) bell(notes[i], t + i * .32, 2.6, .28);
+      bell(notes[0] / 2, t, 3.2, .22);
+    } },
+    yumusak: { every: 4200, play: function (t) {
+      var ch = phraseIdx++ % 2 ? [261.63, 329.63, 392.0, 493.88] : [220.0, 277.18, 329.63, 440.0];
+      for (var i = 0; i < ch.length; i++) tone('sine', ch[i], t + i * .12, 4.0, .16, 1.4);
+      tone('triangle', ch[0] / 2, t, 4.2, .12, 1.6);
+    } },
+    kuslar: { every: 2300, play: function (t) {
+      var n = 2 + Math.floor(Math.random() * 4), base = 2200 + Math.random() * 900;
+      for (var i = 0; i < n; i++) {
+        var st = t + i * (.09 + Math.random() * .06), f = base * (1 + Math.random() * .15);
+        tone('sine', f, st, .09, .22, .005, f * (1.35 + Math.random() * .3));
+      }
+      if (Math.random() < .5) tone('sine', base * .8, t + 1.1, .25, .15, .01, base * 1.2);
+    } },
+    klasik: { every: 1200, play: function (t) {
+      for (var i = 0; i < 4; i++) tone('square', 880, t + i * .16, .09, .09, .005);
+    } }
+  };
   function playPhrase() {
     if (!ctx) return;
-    var t = ctx.currentTime + .05, notes = PHRASES[phraseIdx++ % PHRASES.length];
-    for (var i = 0; i < notes.length; i++) bell(notes[i], t + i * .32, 2.6, .28);
-    bell(notes[0] / 2, t, 3.2, .22);
+    (SOUND_FX[curSound] || SOUND_FX.kristal).play(ctx.currentTime + .05);
   }
-  function startSound(rampSec) {
+  var curSound = 'kristal';
+  function startSound(rampSec, type) {
     if (!ctx) return;
+    curSound = SOUND_FX[type] ? type : 'kristal';
     if (ctx.state === 'suspended') ctx.resume();
     var now = ctx.currentTime;
     master.gain.cancelScheduledValues(now);
-    master.gain.setValueAtTime(0.02, now);
-    master.gain.linearRampToValueAtTime(1, now + rampSec);
+    if (rampSec > 0) { master.gain.setValueAtTime(0.02, now); master.gain.linearRampToValueAtTime(1, now + rampSec); }
+    else master.gain.setValueAtTime(1, now);
     playPhrase();
     clearInterval(chimeTimer);
-    chimeTimer = setInterval(playPhrase, 3200);
+    chimeTimer = setInterval(playPhrase, SOUND_FX[curSound].every);
   }
   function stopSound() {
     clearInterval(chimeTimer); chimeTimer = null;
@@ -435,24 +523,52 @@
   }
 
   // ================= ALARM MANTIĞI =================
-  function nextAlarmDate(from) {
-    if (!cfg.on) return null;
-    var p = cfg.time.split(':'), h = +p[0], m = +p[1];
+  function atTime(day, hm) { var p = hm.split(':'); return new Date(day.getFullYear(), day.getMonth(), day.getDate(), +p[0], +p[1], 0, 0); }
+  function isOnce(a) { return a.days.indexOf(1) < 0; }
+  // Bir alarmın 'from' anından sonraki ilk çalma zamanı
+  function alarmNext(a, from) {
+    if (!a.on) return null;
     for (var i = 0; i < 8; i++) {
-      var d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, h, m, 0, 0);
-      if (d > from && cfg.days[d.getDay()]) return d;
+      var d = atTime(new Date(from.getFullYear(), from.getMonth(), from.getDate() + i), a.time), k = dayKey(d);
+      if (d <= from) continue;
+      if (!isOnce(a) && !a.days[d.getDay()]) continue;
+      if (a.skip === k || fired[a.id] === k) continue;
+      return d;
     }
     return null;
   }
+  function nextAlarm(from) {
+    var best = null;
+    cfg.alarms.forEach(function (a) { var d = alarmNext(a, from); if (d && (!best || d < best.d)) best = { a: a, d: d }; });
+    return best;
+  }
+  function nextAlarmDate(from) { var n = nextAlarm(from); return n ? n.d : null; }
 
-  // Gece mi gündüz mü? Gece: başlangıç saatinden, o günün alarmı çalana kadar.
+  // Bugün, öğleden önce çalacak (ya da çalmış) alarmlar
+  function morningAlarmsToday(now) {
+    var k = dayKey(now);
+    return cfg.alarms.filter(function (a) {
+      if (!a.on && fired[a.id] !== k) return false;
+      if (a.time >= '12:00' || a.skip === k) return false;
+      return isOnce(a) ? true : !!a.days[now.getDay()];
+    });
+  }
+  // Gece mi gündüz mü? Gece: başlangıç saatinden, o sabahın ilk alarmı kapatılana kadar.
   function isNightTime(now) {
-    var t = hhmm(now), h = now.getHours();
+    var t = hhmm(now), h = now.getHours(), k = dayKey(now);
     if (t >= cfg.nightStart) return true;
     if (h < 5) return true;
-    var alarmToday = cfg.on && cfg.days[now.getDay()];
-    if (alarmToday) return h < 12 && lastFired !== dayKey(now);
+    var ms = morningAlarmsToday(now);
+    if (ms.length) return h < 12 && !ms.some(function (a) { return fired[a.id] === k; });
     return h < 9;   // alarmsız günlerde sabah 9'a kadar karanlık kalsın
+  }
+  function daysText(a) {
+    var d = a.days, s = d.join('');
+    if (s === '1111111') return 'Her gün';
+    if (s === '0111110') return 'Hafta içi';
+    if (s === '1000001') return 'Hafta sonu';
+    if (s === '0000000') return 'Tek sefer';
+    return [1, 2, 3, 4, 5, 6, 0].filter(function (i) { return d[i]; }).map(function (i) { return DAY_NAMES[i]; }).join(' ');
   }
   var fetching = false;
 
@@ -610,27 +726,33 @@
     if (Math.abs(dx) > 60) { showPage(dx < 0 ? 1 : 0); autoPages(); }
   });
 
-  function startRing() {
+  function startRing(a) {
     ringStarted = Date.now();
-    lastFired = dayKey(new Date()); localStorage.setItem('gece-last', lastFired);
+    if (a) current = a;
+    a = current;
     setMode('ring');
     $('ringTime').textContent = hhmm(new Date());
-    setSun(1);
-    startSound(RAMP_SEC);
+    $('ringMsg').textContent = a.label ? a.label.toLocaleUpperCase('tr-TR') : (a.time < '12:00' ? 'GÜNAYDIN' : 'ALARM');
+    $('snoozeBtn').textContent = 'Ertele · ' + a.snooze + ' dk';
+    setSun(a.sun || a.time < '12:00' ? 1 : .35);
+    startSound(a.ramp, a.sound);
     fetchWeather(); // sabah ekranına hazır olsun
   }
   function snooze() {
     stopSound();
-    snoozeUntil = Date.now() + SNOOZE_MIN * 60000; snoozeCount++;
+    snoozeUntil = Date.now() + (current ? current.snooze : 9) * 60000; snoozeCount++;
     setMode('night');
     document.body.classList.add('sunrise');
     setSun(.55);
   }
   function dismiss() {
     stopSound(); snoozeUntil = 0;
-    recordWake(); snoozeCount = 0;
     document.body.classList.remove('sunrise');
-    showMorning();
+    var morning = !current || current.time < '12:00';
+    if (current && isOnce(current)) { current.on = false; saveCfg(); }   // tek seferlik alarm kapanır
+    current = null;
+    if (morning) { recordWake(); snoozeCount = 0; showMorning(); }
+    else { snoozeCount = 0; setSun(0); setMode('night'); tick(); }
   }
   function showMorning() {
     setMode('morning');
@@ -718,7 +840,11 @@
       return;
     }
     if (mode === 'night') {
-      $('nextAlarm').textContent = cfg.on ? '⏰ ' + cfg.time : 'alarm kapalı';
+      var na = nextAlarm(now);
+      if (na) {
+        var soon = na.d - now < 20 * 3600000;
+        $('nextAlarm').textContent = '⏰ ' + na.a.time + (soon ? '' : ' ' + DAY_NAMES[na.d.getDay()]) + (na.a.label ? ' · ' + na.a.label : '');
+      } else $('nextAlarm').textContent = 'alarm yok';
       var day = !isNightTime(now) && !snoozeUntil;
       if (!day && !snoozeUntil && !localStorage.getItem('gece-bed')) markBed(true);   // gece başladı, dokunuş olmasa da kaydet
       if (day) localStorage.removeItem('gece-bed');
@@ -727,16 +853,27 @@
       if (day && !fetching && (!weather || !weather._at || Date.now() - weather._at > 30 * 60000)) fetchWeather();
 
       // Ertelemeden dönüş
-      if (snoozeUntil && Date.now() >= snoozeUntil) { snoozeUntil = 0; startRing(); return; }
+      if (snoozeUntil && Date.now() >= snoozeUntil && current) { snoozeUntil = 0; startRing(); return; }
 
-      // Alarm zamanı
-      if (cfg.on && cfg.days[now.getDay()] && hhmm(now) === cfg.time && lastFired !== dayKey(now)) { startRing(); return; }
+      // Alarm zamanı (2 dakikalık pencere: sayfa bir an takılırsa kaçırmasın)
+      var today = dayKey(now), due = null, dirty = false;
+      cfg.alarms.forEach(function (a) {
+        if (!a.on || fired[a.id] === today) return;
+        if (!isOnce(a) && !a.days[now.getDay()]) return;
+        var diff = now - atTime(now, a.time);
+        if (diff < 0 || diff > 120000) return;
+        fired[a.id] = today; dirty = true;
+        if (a.skip === today) { a.skip = ''; saveCfg(); return; }   // atlanan alarm: sessizce geç
+        if (!due) due = a;
+      });
+      if (dirty) saveFired();
+      if (due && !snoozeUntil) { startRing(due); return; }
 
       // Gün doğumu ışığı
       if (!snoozeUntil) {
-        var upcoming = nextAlarmDate(now);
-        var minsLeft = upcoming ? (upcoming - now) / 60000 : 999;
-        if (cfg.sun && minsLeft <= SUNRISE_MIN && lastFired !== dayKey(now)) {
+        var up = nextAlarm(now);
+        var minsLeft = up ? (up.d - now) / 60000 : 999;
+        if (up && up.a.sun && minsLeft <= SUNRISE_MIN) {
           var k = 1 - minsLeft / SUNRISE_MIN;           // 0 → 1
           setSun((k * k * .85).toFixed(3));
           document.body.classList.toggle('sunrise', k > .35);
@@ -865,25 +1002,128 @@
   }
 
   // ================= AYAR PANELİ =================
+  var editing = null, editIsNew = false, testing = false;
+  function cyc(list, v) { var i = list.indexOf(v); return list[(i + 1) % list.length]; }
+  function soundName(id) { for (var i = 0; i < SOUNDS.length; i++) if (SOUNDS[i][0] === id) return SOUNDS[i][1]; return 'Kristal'; }
+  function rampName(v) { return v === 0 ? 'Hemen' : v < 60 ? v + ' sn' : v % 60 ? v + ' sn' : (v / 60) + ' dk'; }
+  function stopTest() { if (testing) { stopSound(); testing = false; $('playSound').textContent = '▶'; } }
+
+  function renderList() {
+    var list = cfg.alarms.slice().sort(function (x, y) { return x.time < y.time ? -1 : 1; }), h = '';
+    if (!list.length) h = '<div class="empty">Henüz alarm yok. "+ Ekle" ile kur.</div>';
+    list.forEach(function (a) {
+      var n = alarmNext(a, new Date()), skipTxt = a.skip ? ' · sonraki atlanacak' : '';
+      h += '<div class="arow' + (a.on ? '' : ' off') + '" data-id="' + a.id + '"><div class="ainfo"><div class="at mono">' + a.time + '</div>' +
+           '<div class="am">' + (a.label ? esc(a.label) + ' · ' : '') + daysText(a) + skipTxt + '</div></div>' +
+           '<div class="tog' + (a.on ? ' on' : '') + '"></div></div>';
+    });
+    $('alarmList').innerHTML = h;
+    Array.prototype.forEach.call($('alarmList').querySelectorAll('.arow'), function (row) {
+      tap(row, function (e) {
+        var a = findAlarm(row.getAttribute('data-id')); if (!a) return;
+        if (e && e.target && e.target.classList && e.target.classList.contains('tog')) {
+          a.on = !a.on; if (a.on && isOnce(a)) delete fired[a.id];
+          saveCfg(); saveFired(); renderList(); return;
+        }
+        openEdit(a, false);
+      });
+    });
+  }
+  function findAlarm(id) { for (var i = 0; i < cfg.alarms.length; i++) if (cfg.alarms[i].id === id) return cfg.alarms[i]; return null; }
+
   function renderPanel() {
-    $('alarmTime').value = cfg.time;
     $('nightStart').value = cfg.nightStart;
-    $('togOn').classList.toggle('on', cfg.on);
-    $('togSun').classList.toggle('on', cfg.sun);
     $('sleepPill').textContent = cfg.sleepMin ? cfg.sleepMin + ' dk' : 'Kapalı';
     $('togKeep').classList.toggle('on', !!cfg.keepClock);
     $('togCam').classList.toggle('on', !!cfg.motion);
+    renderList();
+    $('editView').classList.add('hidden'); $('listView').classList.remove('hidden');
+  }
+
+  function renderDays() {
     var order = [1, 2, 3, 4, 5, 6, 0], h = '';
-    order.forEach(function (d) { h += '<div class="day' + (cfg.days[d] ? ' on' : '') + '" data-d="' + d + '">' + DAY_NAMES[d] + '</div>'; });
+    order.forEach(function (d) { h += '<div class="day' + (editing.days[d] ? ' on' : '') + '" data-d="' + d + '">' + DAY_NAMES[d] + '</div>'; });
     $('days').innerHTML = h;
     Array.prototype.forEach.call($('days').children, function (el) {
-      tap(el, function () { var d = +el.getAttribute('data-d'); cfg.days[d] = cfg.days[d] ? 0 : 1; el.classList.toggle('on', !!cfg.days[d]); });
+      tap(el, function () { var d = +el.getAttribute('data-d'); editing.days[d] = editing.days[d] ? 0 : 1; renderDays(); });
+    });
+    var s = editing.days.join('');
+    Array.prototype.forEach.call($('presets').children, function (c) {
+      var p = c.getAttribute('data-p');
+      c.classList.toggle('on', (p === 'all' && s === '1111111') || (p === 'wd' && s === '0111110') || (p === 'we' && s === '1000001') || (p === 'once' && s === '0000000'));
     });
   }
-  var testing = false;
+  function renderEdit() {
+    $('editTitle').textContent = editIsNew ? 'Yeni alarm' : 'Alarmı düzenle';
+    $('alarmTime').value = editing.time;
+    $('alarmLabel').value = editing.label || '';
+    $('soundPill').textContent = soundName(editing.sound);
+    $('rampPill').textContent = rampName(editing.ramp);
+    $('snzPill').textContent = editing.snooze + ' dk';
+    $('togSun').classList.toggle('on', !!editing.sun);
+    $('togSkip').classList.toggle('on', !!editing.skip);
+    $('delBtn').classList.toggle('hidden', editIsNew);
+    var n = alarmNext(editing, new Date());
+    $('skipNote').textContent = editing.skip ? ('Atlanacak: ' + editing.skip.split('-').reverse().join('.')) : 'Tatil ya da izin günü için';
+    renderDays();
+  }
+  function openEdit(a, isNew) {
+    editIsNew = isNew;
+    editing = JSON.parse(JSON.stringify(a));
+    $('listView').classList.add('hidden'); $('editView').classList.remove('hidden');
+    renderEdit();
+  }
+  function closeEdit() { stopTest(); editing = null; renderPanel(); }
+
+  Array.prototype.forEach.call($('presets').children, function (c) {
+    tap(c, function () {
+      var p = c.getAttribute('data-p');
+      editing.days = p === 'all' ? [1, 1, 1, 1, 1, 1, 1] : p === 'wd' ? [0, 1, 1, 1, 1, 1, 0] : p === 'we' ? [1, 0, 0, 0, 0, 0, 1] : [0, 0, 0, 0, 0, 0, 0];
+      renderDays();
+    });
+  });
+  tap($('addAlarm'), function () { openEdit(newAlarm(), true); });
+  tap($('soundPill'), function () {
+    var ids = SOUNDS.map(function (x) { return x[0]; });
+    editing.sound = cyc(ids, editing.sound); $('soundPill').textContent = soundName(editing.sound);
+    if (testing) startSound(2, editing.sound);
+  });
+  tap($('playSound'), function () {
+    unlockAudio();
+    if (testing) { stopTest(); return; }
+    testing = true; $('playSound').textContent = '■'; startSound(2, editing.sound);
+  });
+  tap($('rampPill'), function () { editing.ramp = cyc(RAMPS, editing.ramp); $('rampPill').textContent = rampName(editing.ramp); });
+  tap($('snzPill'), function () { editing.snooze = cyc(SNOOZES, editing.snooze); $('snzPill').textContent = editing.snooze + ' dk'; });
+  tap($('togSun'), function () { editing.sun = !editing.sun; $('togSun').classList.toggle('on', editing.sun); });
+  tap($('togSkip'), function () {
+    if (editing.skip) editing.skip = '';
+    else { editing.time = ($('alarmTime').value || editing.time).slice(0, 5); var n = alarmNext(editing, new Date()); editing.skip = n ? dayKey(n) : ''; }
+    renderEdit();
+  });
+  tap($('cancelBtn'), closeEdit);
+  tap($('delBtn'), function () {
+    if ($('delBtn').getAttribute('data-sure') !== '1') { $('delBtn').setAttribute('data-sure', '1'); $('delBtn').textContent = 'Emin misin?'; return; }
+    $('delBtn').removeAttribute('data-sure'); $('delBtn').textContent = 'Sil';
+    cfg.alarms = cfg.alarms.filter(function (a) { return a.id !== editing.id; });
+    delete fired[editing.id]; saveFired(); saveCfg(); closeEdit();
+  });
+  tap($('saveBtn'), function () {
+    if ($('alarmTime').value) editing.time = $('alarmTime').value.slice(0, 5);
+    editing.label = $('alarmLabel').value.trim().slice(0, 24);
+    editing.on = true;
+    // bugünün saati henüz gelmediyse bugün yine çalabilsin
+    var now = new Date();
+    if (hhmm(now) < editing.time && fired[editing.id] === dayKey(now)) { delete fired[editing.id]; saveFired(); }
+    if (isOnce(editing)) delete fired[editing.id];
+    var found = false;
+    for (var i = 0; i < cfg.alarms.length; i++) if (cfg.alarms[i].id === editing.id) { cfg.alarms[i] = editing; found = true; }
+    if (!found) cfg.alarms.push(editing);
+    saveCfg(); saveFired(); closeEdit();
+  });
+
   tap($('openPanel'), function () {
     if (Date.now() - wokeAt < 700) return; clearTimeout(awakeTimer); renderPanel(); $('panel').classList.remove('hidden'); });
-  tap($('togOn'), function () { cfg.on = !cfg.on; $('togOn').classList.toggle('on', cfg.on); });
   tap($('sleepPill'), function () {
     var i = SLEEP_OPTS.indexOf(cfg.sleepMin); cfg.sleepMin = SLEEP_OPTS[(i + 1) % SLEEP_OPTS.length];
     $('sleepPill').textContent = cfg.sleepMin ? cfg.sleepMin + ' dk' : 'Kapalı';
@@ -893,18 +1133,9 @@
     cfg.motion = !cfg.motion; $('togCam').classList.toggle('on', cfg.motion);
     if (cfg.motion) startCam(); else { stopCam(); $('camNote').textContent = 'Ön kamera, el sallayınca uyanır / erteler'; }
   });
-  tap($('togSun'), function () { cfg.sun = !cfg.sun; $('togSun').classList.toggle('on', cfg.sun); });
-  tap($('testBtn'), function () {
-    unlockAudio();
-    if (testing) { stopSound(); testing = false; $('testBtn').textContent = 'Sesi dene'; return; }
-    testing = true; $('testBtn').textContent = 'Durdur'; startSound(6);
-  });
-  tap($('saveBtn'), function () {
-    if ($('alarmTime').value) cfg.time = $('alarmTime').value.slice(0, 5);
+  tap($('closePanel'), function () {
     if ($('nightStart').value) cfg.nightStart = $('nightStart').value.slice(0, 5);
-    saveCfg(); stopSound(); testing = false; $('testBtn').textContent = 'Sesi dene';
-    // bugünün alarmı henüz çalmadıysa yeniden çalabilsin
-    var now = new Date(); if (hhmm(now) < cfg.time) { lastFired = ''; localStorage.setItem('gece-last', ''); }
+    saveCfg(); stopTest();
     $('panel').classList.add('hidden'); tick(); goDim();
   });
 
@@ -976,12 +1207,15 @@
   var demo = (location.search.match(/demo=(\w+)/) || [])[1];
   if (demo === 'night' || demo === 'awake' || demo === 'sunrise') cfg.nightStart = '00:00';
   if (demo === 'night') { setMode('night'); tick(); }
-  if (demo === 'day') { lastFired = dayKey(new Date()); cfg.nightStart = '23:59'; setMode('night'); tick(); }
+  if (demo === 'day') { cfg.alarms.forEach(function (a) { fired[a.id] = dayKey(new Date()); }); cfg.nightStart = '23:59'; setMode('night'); tick(); }
   if (demo === 'awake') { setMode('night'); tick(); document.body.classList.add('awake'); }
   if (demo === 'sunrise') { setMode('night'); tick(); setSun(.6); document.body.classList.add('sunrise'); }
-  if (demo === 'ring') { setMode('ring'); setSun(1); }
+  if (demo === 'ring') { current = cfg.alarms[0]; current.label = 'İş'; startRing(current); stopSound(); }
+  if (demo === 'list') { cfg.alarms.push({ id: 'b', time: '06:45', on: true, days: [0,1,1,1,1,1,0], label: 'Spor', sound: 'kuslar', ramp: 60, snooze: 5, sun: true, skip: '' },
+     { id: 'c', time: '21:00', on: false, days: [0,0,0,0,0,0,0], label: 'İlaç', sound: 'klasik', ramp: 0, snooze: 10, sun: false, skip: '' }); setMode('night'); renderPanel(); $('panel').classList.remove('hidden'); }
+  if (demo === 'edit') { setMode('night'); renderPanel(); $('panel').classList.remove('hidden'); var e = cfg.alarms[0]; e.label = 'İş'; e.days = [0,1,1,1,1,1,0]; openEdit(e, false); }
   if (demo === 'morning') { showMorning(); }
-  if (demo === 'dark') { lastFired = dayKey(new Date()); cfg.nightStart = '23:59'; cfg.sleepMin = 5; setMode('night'); tick(); lastActivity = 0; tick(); }
+  if (demo === 'dark') { cfg.alarms.forEach(function (a) { fired[a.id] = dayKey(new Date()); }); cfg.nightStart = '23:59'; cfg.sleepMin = 5; setMode('night'); tick(); lastActivity = 0; tick(); }
   if (demo === 'sleep') { showMorning(); showPage(1); clearInterval(pageTimer); }
   if (demo === 'panel') { setMode('night'); renderPanel(); $('panel').classList.remove('hidden'); }
   window.__setWeather = function (w) { weather = w; renderWeather(); };
