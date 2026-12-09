@@ -158,7 +158,7 @@
   .page.off { display: none !important; }
   .card2 { padding: 14px 16px; margin-bottom: 12px; }
   .card2 .big { font-size: 40px; font-weight: 200; margin-top: 4px; }
-  .card2 .sub { font-size: 13px; opacity: .6; margin-top: 2px; }
+  .card2 .sub { font-size: 13px; opacity: .6; margin-top: 2px; white-space: pre-line; }
   .card2 .txt { font-size: 15px; line-height: 1.45; margin-top: 6px; }
   #sleepChart svg { display: block; width: 100%; height: 110px; margin-top: 8px; }
   .fxrow { display: -webkit-flex; display: flex; margin-top: 8px; }
@@ -169,6 +169,12 @@
   .up { color: #5fe3a1; } .down { color: #ff7a7a; }
   #dayInfo .dfx { margin-left: 14px; padding-left: 14px; border-left: 1px solid rgba(255,255,255,.18); font-size: 14px; opacity: .8; line-height: 1.4; text-align: left; }
   #dayInfo .dfx:empty { display: none; }
+
+  #wakeAsk { display: -webkit-flex; display: flex; -webkit-align-items: center; align-items: center; -webkit-justify-content: center; justify-content: center; z-index: 20; background: rgba(0,0,0,.4); }
+  #wakeAsk.hidden { display: none; }
+  #wakeAsk .card { padding: 22px 26px; text-align: center; max-width: 380px; }
+  #wakeAsk .wq { font-size: 26px; font-weight: 300; }
+  #wakeAsk .ws { opacity: .65; margin: 6px 0 14px; font-size: 14px; }
 
   /* ---------- UYKU MODU (enerji tasarrufu) ---------- */
   body.sleeping #night, body.sleeping #bg, body.sleeping #sun { display: none; }
@@ -268,6 +274,17 @@
   <div id="nightUi">
     <div class="btn glass" id="openPanel">Alarm</div>
     <div class="btn glass" id="showWeather">Hava</div>
+    <div class="btn glass" id="sleepBtn">Uyuyorum 🌙</div>
+  </div>
+</div>
+
+<!-- Alarmsız sabah: uyandın mı? -->
+<div id="wakeAsk" class="layer hidden">
+  <div class="card glass">
+    <div class="wq">Günaydın 👋</div>
+    <div class="ws" id="wakeAskSub">Uyandın mı?</div>
+    <div class="btn glass" id="wakeYes">Uyandım ☀️</div>
+    <div class="btn glass" id="wakeNo">Uyumaya devam</div>
   </div>
 </div>
 
@@ -310,6 +327,7 @@
       <div class="label">Uyku · Son 7 gün</div>
       <div class="big mono" id="sleepDur">--</div>
       <div class="sub" id="sleepRange">Henüz kayıt yok</div>
+      <div class="sub" id="sleepSum"></div>
       <div id="sleepChart"></div>
     </div>
   </div><div class="colR">
@@ -326,13 +344,13 @@
       <div class="phead"><h2>Alarmlar</h2><div class="pill" id="addAlarm">+ Ekle</div></div>
       <div id="alarmList"></div>
     </div><div class="pr">
-      <h2 class="h2s">Genel</h2>
+      <div class="phead"><h2 class="h2s">Genel</h2><div class="pill ghost" id="closePanel">Kapat ✕</div></div>
       <div class="opt"><div>Gece modu başlangıcı<small>Bu saatten sabah alarmına kadar kırmızı ve kısık</small></div>
         <input type="time" id="nightStart" value="22:00" class="tinput"></div>
+      <div class="opt"><div>Uyku hedefi<small>Yatış önerisi ve yorumlar buna göre</small></div><div class="pill" id="goalPill">7,5 sa</div></div>
       <div class="opt"><div>Uyku modu<small>Dokunulmayınca ekran kararır</small></div><div class="pill" id="sleepPill">5 dk</div></div>
       <div class="opt"><div>Gece saat görünsün<small>Uyku modunda kırmızı saat kalır</small></div><div class="tog" id="togKeep"></div></div>
       <div class="opt"><div>Hareketle uyan<small id="camNote">Ön kamera, el sallayınca uyanır / erteler</small></div><div class="tog" id="togCam"></div></div>
-      <div class="actions"><div class="btn glass" id="closePanel">Kapat</div></div>
     </div></div>
 
     <!-- Düzenleme görünümü -->
@@ -381,7 +399,7 @@
   }
 
   // ================= DURUM =================
-  var cfg = { time: '07:30', on: true, sun: true, days: [1, 1, 1, 1, 1, 1, 1], nightStart: '22:00', name: '', city: '', lat: null, lon: null, sleepMin: 5, keepClock: true, motion: false };
+  var cfg = { time: '07:30', on: true, sun: true, days: [1, 1, 1, 1, 1, 1, 1], nightStart: '22:00', name: '', city: '', lat: null, lon: null, sleepMin: 5, keepClock: true, motion: false, sleepGoal: 7.5 };
   try { var s = JSON.parse(localStorage.getItem('gece-cfg')); if (s) { for (var k in s) cfg[k] = s[k]; } } catch (e) {}
   // Eski tek alarmı yeni çoklu alarm listesine taşı
   var SOUNDS = [['kristal', 'Kristal'], ['yumusak', 'Yumuşak'], ['kuslar', 'Kuşlar'], ['klasik', 'Klasik']];
@@ -556,11 +574,13 @@
   // Gece mi gündüz mü? Gece: başlangıç saatinden, o sabahın ilk alarmı kapatılana kadar.
   function isNightTime(now) {
     var t = hhmm(now), h = now.getHours(), k = dayKey(now);
+    if (localStorage.getItem('gece-manual')) return true;   // "Uyuyorum" denmiş (şekerleme dahil)
     if (t >= cfg.nightStart) return true;
     if (h < 5) return true;
     var ms = morningAlarmsToday(now);
     if (ms.length) return h < 12 && !ms.some(function (a) { return fired[a.id] === k; });
-    return h < 9;   // alarmsız günlerde sabah 9'a kadar karanlık kalsın
+    if (localStorage.getItem('gece-bed')) return h < 13;   // alarmsız sabah: "Uyandım" diyene kadar (en geç 13:00)
+    return h < 9;
   }
   function daysText(a) {
     var d = a.days, s = d.join('');
@@ -577,52 +597,91 @@
   // Kalkış: alarmı kapattığın an.
   var snoozeCount = 0;
   function loadSleep() { try { return JSON.parse(localStorage.getItem('gece-sleep')) || []; } catch (e) { return []; } }
+  function nightsOnly(list) { return list.filter(function (r) { return !r.nap; }); }
+  function goalMin() { return (cfg.sleepGoal || 7.5) * 60; }
+  function goalTxt() { return String(cfg.sleepGoal || 7.5).replace('.', ',') + ' sa'; }
+  function hasMorningAlarm(now) { return morningAlarmsToday(now).length > 0; }
+  // Alarmsız sabah: 05:00-12:00 arası ilk dokunuş kalkış sayılır
+  function touchWakeWindow(now) { var h = now.getHours(); return h >= 5 && h < 12 && !hasMorningAlarm(now); }
   function markBed(force) {
     var now = new Date();
     if (!isNightTime(now)) return;
+    if (!force && (touchWakeWindow(now) || localStorage.getItem('gece-manual'))) return;
     var nxt = nextAlarmDate(now);
     // alarmdan 2 saatten az önceki dokunuşlar (uyanıp saate bakma) yatış sayılmaz
     if (!force && nxt && (nxt - now) < 2 * 3600000 && now.getHours() < 12) return;
     localStorage.setItem('gece-bed', String(now.getTime()));
   }
-  function recordWake() {
-    var bed = +localStorage.getItem('gece-bed'), wake = Date.now();
-    localStorage.removeItem('gece-bed');
-    if (!bed || wake - bed < 3600000 || wake - bed > 16 * 3600000) return;
-    var list = loadSleep();
-    list.push({ d: dayKey(new Date(wake)), b: bed, w: wake, s: snoozeCount });
-    while (list.length > 60) list.shift();
+  // a: çalan alarm; yoksa "Uyandım" ile elle kalkış
+  function recordWake(a) {
+    var bed = +localStorage.getItem('gece-bed'), wake = Date.now(), manual = !!localStorage.getItem('gece-manual');
+    localStorage.removeItem('gece-bed'); localStorage.removeItem('gece-manual');
+    if (!bed) return null;
+    var dur = wake - bed, bh = new Date(bed).getHours();
+    var nap = dur < 3 * 3600000 && bh >= 9 && bh < 20;   // gündüz kısa uyku = şekerleme
+    if (dur < (nap ? 15 * 60000 : 3600000) || dur > 16 * 3600000) return null;
+    var list = loadSleep(), rec = { d: dayKey(new Date(wake)), b: bed, w: wake, s: snoozeCount, src: a ? 'alarm' : 'elle' };
+    if (nap) rec.nap = true;
+    if (a) { rec.a = atTime(new Date(wake), a.time).getTime(); rec.l = a.label || ''; }
+    if (!nap) list = list.filter(function (r) { return r.nap || r.d !== rec.d; });   // günde tek gece kaydı
+    list.push(rec);
+    while (list.length > 80) list.shift();
     localStorage.setItem('gece-sleep', JSON.stringify(list));
+    return rec;
+  }
+  // Yarın sabahın ilk alarmına göre önerilen yatış (15 dk uykuya dalma payı)
+  function bedSuggestion(now) {
+    var na = nextAlarm(now);
+    if (!na || na.a.time >= '12:00' || na.d - now > 20 * 3600000) return null;
+    return { at: new Date(na.d.getTime() - goalMin() * 60000 - 15 * 60000), alarm: na };
   }
   function fmtDur(min) { min = Math.round(min); return Math.floor(min / 60) + ' sa ' + pad(min % 60) + ' dk'; }
   function minsOfBed(ts) { var d = new Date(ts), m = d.getHours() * 60 + d.getMinutes(); return m < 12 * 60 ? m + 1440 : m; } // 18:00 → 1080, 01:00 → 1500
 
+  function avgOf(arr, f) { var t = 0; arr.forEach(function (r) { t += f(r); }); return arr.length ? t / arr.length : 0; }
+  function durMin(r) { return (r.w - r.b) / 60000; }
+  function isWeekendRec(r) { var g = new Date(r.w).getDay(); return g === 0 || g === 6; }
+  function shortDur(m) { m = Math.round(Math.abs(m)); return m >= 60 ? fmtDur(m) : m + ' dk'; }
+
   function sleepComment(list) {
-    var last = list[list.length - 1], dur = (last.w - last.b) / 60000, tips = [];
-    var h = dur / 60;
-    if (h < 5) tips.push('😵 Çok az uyudun. Bugün kendine yüklenme, bu akşam erken yatmaya çalış.');
-    else if (h < 6.5) tips.push('😐 Biraz az uyudun. Bu akşam 30-45 dk erken yatmayı dene.');
-    else if (h < 7) tips.push('🙂 Fena değil ama 7 saatin biraz altında kaldın.');
-    else if (h <= 9) tips.push('💪 Harika, ideal aralıktasın (7-9 saat).');
-    else tips.push('🛌 Uzun uyumuşsun. Yorgunluk birikmiş olabilir.');
+    var last = list[list.length - 1], dur = durMin(last), G = goalMin(), tips = [];
+    var est = '';
+    if (dur < G - 120) tips.push('😵 Hedefinin (' + goalTxt() + ') çok altında uyudun' + est + '. Bugün kendine yüklenme.');
+    else if (dur < G - 45) tips.push('😐 Hedefinden ' + shortDur(G - dur) + ' az uyudun' + est + '.');
+    else if (dur < G - 15) tips.push('🙂 Hedefine yakınsın, ' + shortDur(G - dur) + ' eksik' + est + '.');
+    else if (dur <= G + 90) tips.push('💪 Hedefini tutturdun (' + goalTxt() + ')' + est + '.');
+    else tips.push('🛌 Hedefinden ' + shortDur(dur - G) + ' fazla uyudun, yorgunluk birikmiş olabilir.');
+
+    // alarmdan sonra ne kadar yatakta kaldın
+    if (last.a) {
+      var late = (last.w - last.a) / 60000;
+      if (late >= 15) tips.push('⏰ ' + (last.l ? '"' + esc(last.l) + '" alarmından ' : 'Alarmdan ') + Math.round(late) + ' dk sonra kalktın' + (last.s ? ' (' + last.s + ' erteleme)' : '') + '.');
+      else if (last.s >= 2) tips.push('😅 Alarmı ' + last.s + ' kez erteledin.');
+    }
 
     var week = list.slice(-7);
     if (week.length >= 3) {
-      var prev = week.slice(0, -1), avg = 0;
-      prev.forEach(function (r) { avg += (r.w - r.b) / 60000; }); avg /= prev.length;
-      var diff = Math.round(dur - avg);
-      if (Math.abs(diff) >= 30) tips.push((diff > 0 ? '📈 ' : '📉 ') + 'Haftalık ortalamandan ' + fmtDur(Math.abs(diff)).replace(/^0 sa /, '') + (diff > 0 ? ' fazla.' : ' az.'));
-      var debt = 0; week.forEach(function (r) { debt += Math.max(0, 450 - (r.w - r.b) / 60000); });
-      if (debt >= 180) tips.push('⚠️ Son ' + week.length + ' günde yaklaşık ' + Math.round(debt / 60) + ' saat uyku borcun birikti.');
-      var beds = week.map(function (r) { return minsOfBed(r.b); }), mb = 0, sd = 0;
-      beds.forEach(function (b) { mb += b; }); mb /= beds.length;
-      beds.forEach(function (b) { sd += (b - mb) * (b - mb); }); sd = Math.sqrt(sd / beds.length);
-      if (sd > 60) tips.push('🔀 Yatış saatlerin çok değişken. Her gün aynı saatte yatmak uykuya dalmayı kolaylaştırır.');
-      else if (week.length >= 4 && sd < 30) tips.push('🎯 Yatış saatin düzenli, böyle devam.');
+      var debt = 0; week.forEach(function (r) { debt += Math.max(0, G - durMin(r)); });
+      if (debt >= 180) tips.push('⚠️ Son ' + week.length + ' kayıtta yaklaşık ' + Math.round(debt / 60) + ' saat uyku borcun var.');
+      var prev = week.slice(0, -1), diff = Math.round(dur - avgOf(prev, durMin));
+      if (Math.abs(diff) >= 45) tips.push((diff > 0 ? '📈 ' : '📉 ') + 'Haftalık ortalamandan ' + shortDur(diff) + (diff > 0 ? ' fazla.' : ' az.'));
     }
-    var bm = minsOfBed(last.b);
-    if (bm >= 1440 + 60) tips.push('🌙 Dün ' + hhmm(new Date(last.b)) + "'da yattın, biraz geç oldu.");
-    if (last.s >= 2) tips.push('😅 Alarmı ' + last.s + ' kez erteledin.');
+    // hafta içi / hafta sonu farkı (son 14 kayıt)
+    var two = list.slice(-14), wd = two.filter(function (r) { return !isWeekendRec(r); }), we = two.filter(isWeekendRec);
+    if (wd.length >= 2 && we.length >= 2) {
+      var dd = avgOf(we, durMin) - avgOf(wd, durMin), bd = avgOf(we, function (r) { return minsOfBed(r.b); }) - avgOf(wd, function (r) { return minsOfBed(r.b); });
+      if (bd >= 90) tips.push('🔀 Hafta sonu ' + shortDur(bd) + ' geç yatıyorsun. Bu kayma pazartesi sabahlarını zorlaştırır.');
+      else if (dd >= 60) tips.push('🔁 Hafta sonu ' + shortDur(dd) + ' fazla uyuyorsun, hafta içi uykun eksik kalıyor olabilir.');
+    }
+    if (week.length >= 4) {
+      var beds = week.map(function (r) { return minsOfBed(r.b); }), mb = avgOf(beds, function (x) { return x; }), sd = 0;
+      beds.forEach(function (b) { sd += (b - mb) * (b - mb); }); sd = Math.sqrt(sd / beds.length);
+      if (sd > 60) tips.push('🎲 Yatış saatlerin çok değişken. Her gün aynı saatte yatmak uykuya dalmayı kolaylaştırır.');
+      else if (sd < 25) tips.push('🎯 Yatış saatin düzenli, böyle devam.');
+    }
+    var naps = (loadSleep().filter(function (r) { return r.nap && Date.now() - r.w < 30 * 3600000; }));
+    if (naps.length) { var nm = 0; naps.forEach(function (r) { nm += durMin(r); }); tips.splice(1, 0, '😴 Dün ' + shortDur(nm) + ' şekerleme yaptın.'); }
+    if (minsOfBed(last.b) >= 1440 + 60 && tips.length < 3) tips.push('🌙 Dün ' + hhmm(new Date(last.b)) + "'da yattın, biraz geç oldu.");
     return tips.slice(0, 3).join('<br>');
   }
 
@@ -634,11 +693,11 @@
       days.push({ lbl: DAY_NAMES[d.getDay()], h: rec ? (rec.w - rec.b) / 3600000 : 0, today: i === 0 });
     }
     var W = 280, H = 110, base = 92, max = 10, bw = 26, gapX = W / 7, svg = '';
-    var y7 = base - 7 / max * 80;
+    var y7 = base - (cfg.sleepGoal || 7.5) / max * 80;
     svg += '<line x1="0" x2="' + W + '" y1="' + y7 + '" y2="' + y7 + '" stroke="rgba(255,255,255,.35)" stroke-dasharray="3 4"/>';
     days.forEach(function (d, i) {
       var x = i * gapX + (gapX - bw) / 2, bh = Math.min(d.h, max) / max * 80;
-      var col = d.h === 0 ? 'rgba(255,255,255,.08)' : d.h < 6.5 ? '#ff8a6a' : d.h < 7 ? '#ffd36e' : '#5fd0ff';
+      var gg = cfg.sleepGoal || 7.5, col = d.h === 0 ? 'rgba(255,255,255,.08)' : d.h < gg - .75 ? '#ff8a6a' : d.h < gg - .25 ? '#ffd36e' : '#5fd0ff';
       svg += '<rect x="' + x + '" y="' + (base - Math.max(bh, 3)) + '" width="' + bw + '" height="' + Math.max(bh, 3) + '" rx="5" fill="' + col + '" opacity="' + (d.today ? 1 : .75) + '"/>';
       if (d.h) svg += '<text x="' + (x + bw / 2) + '" y="' + (base - bh - 4) + '" fill="#fff" font-size="9" text-anchor="middle" opacity=".8">' + d.h.toFixed(1) + '</text>';
       svg += '<text x="' + (x + bw / 2) + '" y="' + (H - 2) + '" fill="rgba(255,255,255,' + (d.today ? '.95' : '.5') + ')" font-size="10" text-anchor="middle">' + d.lbl + '</text>';
@@ -647,12 +706,18 @@
   }
 
   function renderSleep() {
-    var list = loadSleep();
-    $('sleepChart').innerHTML = sleepChart(list);
-    if (!list.length) return;
-    var last = list[list.length - 1];
-    $('sleepDur').textContent = fmtDur((last.w - last.b) / 60000);
-    $('sleepRange').textContent = hhmm(new Date(last.b)) + ' → ' + hhmm(new Date(last.w)) + (last.d === dayKey(new Date()) ? '' : ' (önceki kayıt)');
+    var list = nightsOnly(loadSleep()), now = new Date();
+    $('sleepChart').innerHTML = sleepChart(list);   // sadece gece uykuları
+    var sug = bedSuggestion(new Date(now.getTime() + 6 * 3600000));   // bu akşam için
+    var sugTxt = sug ? 'Bu akşam önerilen yatış ' + hhmm(sug.at) + ' (' + sug.alarm.a.time + ' alarmı için)' : '';
+    if (!list.length) { $('sleepSum').textContent = sugTxt; return; }
+    var last = list[list.length - 1], week = list.slice(-7);
+    $('sleepDur').textContent = fmtDur(durMin(last));
+    $('sleepRange').textContent = hhmm(new Date(last.b)) + ' → ' + hhmm(new Date(last.w)) +
+      (last.l ? ' · ' + last.l : '') + (last.src === 'elle' ? ' · alarmsız' : '') + (last.d === dayKey(now) ? '' : ' (önceki kayıt)');
+    var avgBed = avgOf(week, function (r) { return minsOfBed(r.b); }) % 1440;
+    $('sleepSum').textContent = (week.length >= 2 ? 'Ort. ' + fmtDur(avgOf(week, durMin)) + ' · yatış ~' + pad(Math.floor(avgBed / 60)) + ':' + pad(Math.round(avgBed % 60) % 60) : '') +
+      (sugTxt ? (week.length >= 2 ? '\n' : '') + sugTxt : '');
     $('sleepTxt').innerHTML = sleepComment(list);
   }
 
@@ -748,10 +813,10 @@
   function dismiss() {
     stopSound(); snoozeUntil = 0;
     document.body.classList.remove('sunrise');
-    var morning = !current || current.time < '12:00';
+    var morning = !current || current.time < '12:00', rang = current;
     if (current && isOnce(current)) { current.on = false; saveCfg(); }   // tek seferlik alarm kapanır
     current = null;
-    if (morning) { recordWake(); snoozeCount = 0; showMorning(); }
+    if (morning) { recordWake(rang); snoozeCount = 0; showMorning(); }
     else { snoozeCount = 0; setSun(0); setMode('night'); tick(); }
   }
   function showMorning() {
@@ -768,7 +833,10 @@
   // ================= UYKU MODU =================
   var lastActivity = Date.now(), sleeping = false, wokeAt = 0;
   var SLEEP_OPTS = [0, 1, 3, 5, 10, 15, 30];
-  function activity() { lastActivity = Date.now(); if (sleeping) wake(); }
+  function activity() {
+    lastActivity = Date.now();
+    if (sleeping) wake();
+  }
   function wake() {
     sleeping = false; wokeAt = Date.now();
     document.body.classList.remove('sleeping');
@@ -843,7 +911,13 @@
       var na = nextAlarm(now);
       if (na) {
         var soon = na.d - now < 20 * 3600000;
-        $('nextAlarm').textContent = '⏰ ' + na.a.time + (soon ? '' : ' ' + DAY_NAMES[na.d.getDay()]) + (na.a.label ? ' · ' + na.a.label : '');
+        var line = '⏰ ' + na.a.time + (soon ? '' : ' ' + DAY_NAMES[na.d.getDay()]) + (na.a.label ? ' · ' + na.a.label : '');
+        var sg = bedSuggestion(now);
+        if (sg && now.getHours() >= 18 || sg && now.getHours() < 3) {
+          if (now < sg.at && sg.at - now < 4 * 3600000) line += '  ·  yatış ' + hhmm(sg.at);
+          else if (now >= sg.at && now - sg.at < 3 * 3600000 && !localStorage.getItem('gece-slept')) line += '  ·  🌙 yatma vakti';
+        }
+        $('nextAlarm').textContent = line;
       } else $('nextAlarm').textContent = 'alarm yok';
       var day = !isNightTime(now) && !snoozeUntil;
       if (!day && !snoozeUntil && !localStorage.getItem('gece-bed')) markBed(true);   // gece başladı, dokunuş olmasa da kaydet
@@ -883,6 +957,7 @@
         }
       }
       maybeSleep();
+      sleepBtnText();
       // ekranda aynı noktada durmasın diye 5 dakikada bir hafif kaydır
       if (now.getSeconds() === 0 && now.getMinutes() % 5 === 0) {
         drift++;
@@ -1034,6 +1109,7 @@
   function renderPanel() {
     $('nightStart').value = cfg.nightStart;
     $('sleepPill').textContent = cfg.sleepMin ? cfg.sleepMin + ' dk' : 'Kapalı';
+    $('goalPill').textContent = goalTxt();
     $('togKeep').classList.toggle('on', !!cfg.keepClock);
     $('togCam').classList.toggle('on', !!cfg.motion);
     renderList();
@@ -1128,6 +1204,7 @@
     var i = SLEEP_OPTS.indexOf(cfg.sleepMin); cfg.sleepMin = SLEEP_OPTS[(i + 1) % SLEEP_OPTS.length];
     $('sleepPill').textContent = cfg.sleepMin ? cfg.sleepMin + ' dk' : 'Kapalı';
   });
+  tap($('goalPill'), function () { cfg.sleepGoal = cyc([6.5, 7, 7.5, 8, 8.5, 9], cfg.sleepGoal || 7.5); $('goalPill').textContent = goalTxt(); });
   tap($('togKeep'), function () { cfg.keepClock = !cfg.keepClock; $('togKeep').classList.toggle('on', cfg.keepClock); });
   tap($('togCam'), function () {
     cfg.motion = !cfg.motion; $('togCam').classList.toggle('on', cfg.motion);
@@ -1150,6 +1227,41 @@
     document.body.classList.add('awake');
     clearTimeout(awakeTimer); awakeTimer = setTimeout(goDim, 12000);
   });
+  function sleepBtnText() {
+    var b = localStorage.getItem('gece-bed'), m = localStorage.getItem('gece-manual');
+    $('sleepBtn').textContent = (m || (b && touchWakeWindow(new Date()))) ? 'Uyandım ☀️' : 'Uyuyorum 🌙';
+  }
+  tap($('sleepBtn'), function () {
+    if (Date.now() - wokeAt < 700) return;
+    if ($('sleepBtn').textContent.indexOf('Uyandım') === 0) { doWake(); return; }
+    localStorage.setItem('gece-manual', '1'); localStorage.setItem('gece-bed', String(Date.now()));
+    goDim(); tick();
+  });
+  var askTimer = null;
+  function askWake() {
+    var n = new Date(), b = +localStorage.getItem('gece-bed');
+    $('wakeAskSub').textContent = 'Uyandın mı? (' + hhmm(new Date(b)) + "'dan beri uyuyorsun)";
+    $('wakeAsk').classList.remove('hidden');
+    clearTimeout(askTimer); askTimer = setTimeout(function () { $('wakeAsk').classList.add('hidden'); }, 20000);
+  }
+  function doWake() {
+    clearTimeout(askTimer); $('wakeAsk').classList.add('hidden');
+    var rec = recordWake(null);
+    if (rec && !rec.nap) { showMorning(); showPage(1); }
+    else if (rec && rec.nap) { showMorning(); showPage(1); }
+    else { goDim(); tick(); }
+  }
+  tap($('wakeYes'), doWake);
+  tap($('wakeNo'), function () { clearTimeout(askTimer); $('wakeAsk').classList.add('hidden'); goDim(); });
+  // Alarmsız sabah ya da şekerleme sonrası ilk dokunuşta sor
+  $('night').addEventListener('touchstart', function () { checkAsk(); });
+  $('night').addEventListener('mousedown', function () { checkAsk(); });
+  function checkAsk() {
+    if (mode !== 'night' || snoozeUntil || !$('wakeAsk').classList.contains('hidden')) return;
+    var b = +localStorage.getItem('gece-bed'), now = new Date();
+    if (!b || now - b < 20 * 60000) return;
+    if (localStorage.getItem('gece-manual') || touchWakeWindow(now)) askWake();
+  }
   tap($('showWeather'), function () {
     if (Date.now() - wokeAt < 700) return; goDim(); showMorning(); });
   tap($('okBtn'), backToNight);
@@ -1207,6 +1319,7 @@
   var demo = (location.search.match(/demo=(\w+)/) || [])[1];
   if (demo === 'night' || demo === 'awake' || demo === 'sunrise') cfg.nightStart = '00:00';
   if (demo === 'night') { setMode('night'); tick(); }
+  if (demo === 'ask') { setMode('night'); localStorage.setItem('gece-bed', String(Date.now() - 7.5 * 3600000)); tick(); askWake(); }
   if (demo === 'day') { cfg.alarms.forEach(function (a) { fired[a.id] = dayKey(new Date()); }); cfg.nightStart = '23:59'; setMode('night'); tick(); }
   if (demo === 'awake') { setMode('night'); tick(); document.body.classList.add('awake'); }
   if (demo === 'sunrise') { setMode('night'); tick(); setSun(.6); document.body.classList.add('sunrise'); }
